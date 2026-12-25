@@ -57,3 +57,15 @@ HYB-03: PARTIAL. Added migrations, subtype models, draft service mapping, admin 
 
 ## V0.4-dev security hardening (2026-12-24)
 PARTIAL: source and documentation added. Runtime gates BLOCKED (PHP, Composer, Docker, Apache unavailable). No live migration/deployment. See IMPLEMENTATION_STATUS_V0.4.md, SECURITY_CHECKLIST.md.
+
+## Runtime bring-up checkpoint (2026-12-25)
+PARTIAL: runtime verified locally in Docker LAMP; phase gates NOT passed and all MASTER_CHECKLIST boxes remain unchecked pending item-by-item acceptance review.
+Environment: container `lamp-php83`, PHP 8.3.37, Laravel 12.78.0, Apache 2.4.71, MySQL 8 (`lamp-mysql8`, host `database`), in-container path `/var/www/html1/laravels/universal-cms`, host `http://universal-cms.local`.
+Evidence:
+- Migrations 7/7 Ran; `cms:hybrid:audit` PASS.
+- `APP_KEY` generated (operator-approved `key:generate`); `cms:security:check` 10/10 PASS; `scripts/lamp-doctor.sh` PASS (GD in shared image lacks WebP).
+- `npm install` + Vite build succeeded; `/`, `/search`, `/sitemap.xml`, `/robots.txt`, `/up` return 200; `/admin` 302 to `/admin/login` 200.
+- `cms:install` run interactively by operator: users=1 (super_admin, active), settings=8, media_presets=8, menus=1, contents=0.
+- `queue:work` + `schedule:work` running in container as `www-data` (logs: `storage/logs/queue.log`, `schedule.log`); `cms:health` DB OK, jobs 0, failed 0, scheduler heartbeat present.
+- Tests in container: `php artisan test` 25 passed, 107 assertions. Fixes: added `public/.htaccess`; `ContentService` featured/noindex `nullable|boolean` + normalization; `ThumbnailService` PNG fallback when `imagewebp` missing (MIME derived from extension in `MediaController`/`MediaUrl`; WebP guard in `ImageUploadSecurity`); trusted-host test uses full URLs; sitemap Blade XML prolog fix; `.gitignore` for compiled views/cache.
+Remaining: operator `/admin` login smoke test (credentials stay with operator); production gates (HTTPS, `CMS_REQUIRE_MFA`, CSP enforce, dedicated DB user instead of root, WebP-capable GD or accepted PNG fallback); queue/scheduler persistence across container restarts; item-by-item acceptance review before any DONE/VERIFIED claim.

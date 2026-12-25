@@ -59,8 +59,8 @@ it('rejects files exceeding decoder bounds and temp uploads from users without m
 });
 
 it('rejects untrusted hosts and sends baseline headers',function(){
-    $this->get('/robots.txt',['Host'=>'untrusted.example.test'])->assertStatus(400);
-    $this->get('/robots.txt')->assertOk()->assertHeader('X-Content-Type-Options','nosniff')->assertHeader('X-Frame-Options','DENY');
+    $this->get('http://untrusted.example.test/robots.txt')->assertStatus(400);
+    $this->get('http://universal-cms.local/robots.txt')->assertOk()->assertHeader('X-Content-Type-Options','nosniff')->assertHeader('X-Frame-Options','DENY');
 });
 
 it('cleans stored HTML and escapes bound text; rejects unsafe destinations',function(){

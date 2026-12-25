@@ -24,10 +24,12 @@ final class ThumbnailService {
         $w=max(1,(int)round($cw*$scale));$h=max(1,(int)round($ch*$scale));
         $dest=imagecreatetruecolor($w,$h);imagealphablending($dest,false);imagesavealpha($dest,true);
         imagecopyresampled($dest,$source,0,0,(int)(($sw-$cw)/2),(int)(($sh-$ch)/2),$w,$h,$cw,$ch);
-        ob_start();$ok=imagewebp($dest,null,$p->quality);$output=ob_get_clean();imagedestroy($source);imagedestroy($dest);
-        if(!$ok || !$output) throw new \RuntimeException('WebP encoder failed');
-        $path=($m->is_private?'private-media':'media')."/{$m->uuid}/v1/variants/{$p->key}/{$sig}.webp";
-        $disk->put($path,$output,['visibility'=>'private','ContentType'=>'image/webp']);
+        $useWebp=function_exists('imagewebp');
+        ob_start();$ok=$useWebp?imagewebp($dest,null,$p->quality):imagepng($dest);$output=ob_get_clean();imagedestroy($source);imagedestroy($dest);
+        if(!$ok || !$output) throw new \RuntimeException('Thumbnail encoder failed');
+        $ext=$useWebp?'webp':'png';
+        $path=($m->is_private?'private-media':'media')."/{$m->uuid}/v1/variants/{$p->key}/{$sig}.{$ext}";
+        $disk->put($path,$output,['visibility'=>'private','ContentType'=>'image/'.$ext]);
         return MediaVariant::updateOrCreate(['media_id'=>$m->id,'preset'=>$p->key,'signature'=>$sig],['path'=>$path,'width'=>$w,'height'=>$h]);
     });
  }

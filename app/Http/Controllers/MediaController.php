@@ -7,7 +7,7 @@ class MediaController {
     $m=Media::where('uuid',$uuid)->firstOrFail();
     if($m->is_private){$user=auth()->user();abort_unless($user && $user->active && ($user->role==='super_admin'||($user->allows('media.read')&&(int)$m->owner_id===(int)$user->id)),404);abort_if(config('security.require_mfa')&&!$user->getAppAuthenticationSecret(),404);}
     $path=$m->path;$mime=$m->mime;
-    if($variant!=='original'){$v=MediaVariant::where('media_id',$m->id)->findOrFail($variant);$path=$v->path;$mime='image/webp';}
+    if($variant!=='original'){$v=MediaVariant::where('media_id',$m->id)->findOrFail($variant);$path=$v->path;$mime='image/webp';foreach(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS as $candidate=>$extensions){if(in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),$extensions,true)){$mime=$candidate;break;}}}
     $prefix=$m->is_private?'private-media':'media';
     abort_unless(in_array($m->disk,['local','s3'],true)&&(!$m->is_private||$m->disk==='local'),404);
     abort_unless(isset(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime])

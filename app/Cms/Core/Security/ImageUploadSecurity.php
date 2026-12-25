@@ -72,6 +72,7 @@ final class ImageUploadSecurity
                 imagealphablending($image, false);
                 imagesavealpha($image, true);
             }
+            if ($mime === 'image/webp' && !function_exists('imagewebp')) $this->reject();
             ob_start();
             try {
                 $ok = match($mime) {

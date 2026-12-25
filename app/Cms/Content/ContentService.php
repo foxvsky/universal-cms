@@ -20,13 +20,15 @@ final class ContentService {
             'title'=>'required|string|max:250','slug'=>'required|string|max:180','custom_path'=>'nullable|string|max:240','excerpt'=>'nullable|string|max:1000',
             'body'=>'nullable|string|max:500000','featured_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',false)],'gallery'=>'nullable|array|max:30','gallery.*'=>['integer','distinct',Rule::exists('media','id')->where('is_private',false)],
             'hero_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',false)],'hero_mobile_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',false)],'related_ids'=>'nullable|array|max:24','related_ids.*'=>'integer|distinct|exists:contents,id','term_id'=>'nullable|exists:terms,id','sku'=>['nullable','string','max:100',Rule::unique('products','sku')->ignore($record?->id,'content_id')],'price'=>'nullable|numeric|min:0|max:999999999999999',
-            'custom_fields'=>'nullable|array|max:100','blocks'=>'nullable|array|max:40','term_ids'=>'nullable|array|max:30','term_ids.*'=>'integer|distinct|exists:terms,id','locale'=>['nullable',Rule::in(['vi','en'])],'translation_group'=>'nullable|uuid','template_key'=>'nullable|exists:cms_templates,key','featured'=>'boolean','layout'=>['required',Rule::in(array_keys(config('cms.layouts')))],'seo_title'=>'nullable|string|max:250','seo_description'=>'nullable|string|max:1000','noindex'=>'boolean',
+            'custom_fields'=>'nullable|array|max:100','blocks'=>'nullable|array|max:40','term_ids'=>'nullable|array|max:30','term_ids.*'=>'integer|distinct|exists:terms,id','locale'=>['nullable',Rule::in(['vi','en'])],'translation_group'=>'nullable|uuid','template_key'=>'nullable|exists:cms_templates,key','featured'=>'nullable|boolean','layout'=>['required',Rule::in(array_keys(config('cms.layouts')))],'seo_title'=>'nullable|string|max:250','seo_description'=>'nullable|string|max:1000','noindex'=>'nullable|boolean',
         ])->validate();
         $v['body']=$this->sanitizer->clean($v['body']??'');
         $v['custom_fields']=app(FieldEngine::class)->validate($type,$v['custom_fields']??[]);
         $v['blocks']=app(\App\Cms\Rendering\BlockEngine::class)->validate($v['blocks']??[]);
         $v['locale']=$v['locale']??$record?->locale??'vi';
         $v['translation_group']=$v['translation_group']??$record?->translation_group??(string)Str::uuid();
+        $v['featured']=(bool)($v['featured']??$record?->featured??false);
+        $v['noindex']=(bool)($v['noindex']??$record?->noindex??false);
         if(Content::where('translation_group',$v['translation_group'])->where('locale',$v['locale'])->when($record,fn($q)=>$q->where('id','!=',$record->id))->exists())throw ValidationException::withMessages(['locale'=>'Nhóm dịch đã có ngôn ngữ này.']);
         if(!empty($v['translation_group']) && ($peer=Content::where('translation_group',$v['translation_group'])->first()) && $peer->type!==$type)throw ValidationException::withMessages(['translation_group'=>'Nhóm dịch phải cùng loại nội dung.']);
         if (!empty($v['custom_path'])) $v['custom_path']=$this->urls->normalize($v['custom_path']);

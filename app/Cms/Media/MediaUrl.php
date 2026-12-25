@@ -11,7 +11,8 @@ final class MediaUrl {
         $variant=MediaVariant::where(['media_id'=>$id,'preset'=>$preset,'signature'=>$sig])->first();
     }
     $path=$variant?->path??$m->path;
-    $mime=$variant?'image/webp':$m->mime;
+    $mime=$m->mime;
+    if($variant){$mime='image/webp';foreach(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS as $candidate=>$extensions){if(in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),$extensions,true)){$mime=$candidate;break;}}}
     if(!isset(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime])||!in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime],true))return null;
     if(!str_starts_with($path,'media/'.$m->uuid.'/')||str_contains($path,'..')||!preg_match('~^[a-zA-Z0-9/_\.-]+$~D',$path))return null;
     $cdn=(string)Settings::get('media.cdn_url','');
