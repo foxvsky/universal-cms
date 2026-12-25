@@ -1,0 +1,27 @@
+# Install after replacing PROJECT_PATH_IN_CONTAINER with verified absolute project path.
+# Shared LAMP: do not replace other sites or server-wide defaults.
+<VirtualHost *:80>
+    ServerName universal-cms.local
+    DocumentRoot "PROJECT_PATH_IN_CONTAINER/public"
+    ServerSignature Off
+
+    <Directory "PROJECT_PATH_IN_CONTAINER">
+        AllowOverride None
+        Options -Indexes -ExecCGI -Includes -FollowSymLinks
+        Require all denied
+    </Directory>
+    <Directory "PROJECT_PATH_IN_CONTAINER/public">
+        AllowOverride None
+        Options -Indexes -ExecCGI -Includes +SymLinksIfOwnerMatch
+        Require all granted
+        DirectoryIndex index.php
+        LimitRequestBody 24117248
+        RewriteEngine On
+        RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,L]
+        RewriteRule "(^|/)(?:storage|vendor|bootstrap|config|database|resources|tests)(?:/|$)" - [F,L]
+        RewriteRule "^(?!index\.php$).+\.(?:php[0-9]?|phtml|phar)(?:/|$)" - [F,L,NC]
+        RewriteCond %{REQUEST_FILENAME} !-d
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteRule ^ index.php [L]
+    </Directory>
+</VirtualHost>

@@ -1,0 +1,21 @@
+# Optional isolated local stack, NOT for the existing shared lamp-php83.
+services:
+  app:
+    build: .
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - db
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?set DB_DATABASE in .env}
+      MYSQL_USER: ${DB_USERNAME:?set DB_USERNAME in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+volumes:
+  mysql-data:

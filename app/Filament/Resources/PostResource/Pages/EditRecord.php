@@ -1,0 +1,22 @@
+<?php
+namespace App\Filament\Resources\PostResource\Pages;
+use App\Filament\Resources\PostResource;
+class EditRecord extends \Filament\Resources\Pages\EditRecord {
+ protected static string $resource=PostResource::class;
+ protected function mutateFormDataBeforeFill(array $data): array {
+    return app(\App\Cms\Content\ContentDetails::class)->formData($this->record,$data);
+ }
+ protected function handleRecordUpdate(\Illuminate\Database\Eloquent\Model $record,array $data):\Illuminate\Database\Eloquent\Model{
+    $updated=app(\App\Cms\Content\ContentService::class)->saveDraft(auth()->user(),'post',$data,$record,(int)($data['lock_version']??-1));
+    $this->data['lock_version']=$updated->lock_version;
+    return $updated;
+ }
+ protected function getHeaderActions():array{return [
+ \Filament\Actions\Action::make('review')->label('Gửi duyệt')->visible(fn()=>auth()->user()->allows('content.write'))->action(fn()=>app(\App\Cms\Content\ContentService::class)->submit(auth()->user(),$this->record)),
+ \Filament\Actions\Action::make('schedule')->label('Lên lịch')->visible(fn()=>auth()->user()->allows('content.publish'))->schema([\Filament\Forms\Components\DateTimePicker::make('date')->required()])->action(fn(array $data)=>app(\App\Cms\Content\ContentService::class)->schedule(auth()->user(),$this->record,$data['date'])),
+ \Filament\Actions\Action::make('restoreRevision')->label('Khôi phục bản nháp')->visible(fn()=>auth()->user()->allows('content.write'))->schema([\Filament\Forms\Components\Select::make('revision_id')->options(fn()=> $this->record->revisions()->orderByDesc('revision_no')->pluck('revision_no','id'))->required()])->action(function(array $data){app(\App\Cms\Content\ContentService::class)->restore(auth()->user(),$this->record,(int)$data['revision_id']);$this->redirect(static::getResource()::getUrl('edit',['record'=>$this->record]));}),
+ 
+ \Filament\Actions\Action::make('publish')->label('Xuất bản bản nháp đã lưu')->visible(fn()=>auth()->user()->allows('content.publish'))->requiresConfirmation()->action(function(){app(\App\Cms\Content\ContentService::class)->publish(auth()->user(),$this->record);\Filament\Notifications\Notification::make()->title('Đã xuất bản')->success()->send();}),
+ \Filament\Actions\Action::make('unpublish')->label('Gỡ xuất bản')->visible(fn()=>auth()->user()->allows('content.publish'))->requiresConfirmation()->action(function(){app(\App\Cms\Content\ContentService::class)->unpublish(auth()->user(),$this->record);\Filament\Notifications\Notification::make()->title('Đã gỡ xuất bản')->success()->send();})
+ ];}
+}

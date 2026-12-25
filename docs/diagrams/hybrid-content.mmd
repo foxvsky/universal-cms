@@ -1,0 +1,18 @@
+flowchart TD
+    A[Filament Admin] --> B[ContentService]
+    B --> C[contents: shared ID and lifecycle]
+    B --> D[ContentDetails]
+    D --> P[products]
+    D --> O[posts]
+    D --> G[pages]
+    D --> E[custom_entries]
+    C --> R[content_revisions]
+    P --> R
+    O --> R
+    G --> R
+    E --> R
+    R --> W[Publish transaction]
+    W --> Q[published_contents and public indexes]
+    W --> U[URL registry]
+    Q --> S[Query and rendering engines]
+    U --> S

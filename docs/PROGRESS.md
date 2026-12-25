@@ -1,0 +1,59 @@
+# Progress
+
+Baseline 23/12/2026: specification only; no project repository inspected, no Laravel boot, no migration, no package install, no tests or cloud connection.
+
+| ID | Phase | State | Evidence |
+|---|---|---|---|
+| CORE | V0.1 | NOT_STARTED | — |
+| ADMIN | V0.1 | NOT_STARTED | — |
+| SET | V0.1 | NOT_STARTED | — |
+| MEDIA | V0.2 | NOT_STARTED | — |
+| STORAGE | V0.2 | NOT_STARTED | — |
+| THUMB | V0.2 | NOT_STARTED | — |
+| CONTENT | V0.3 | NOT_STARTED | — |
+| FIELDS | V0.3 | NOT_STARTED | — |
+| TAX | V0.3 | NOT_STARTED | — |
+| PRODUCT | V0.3 | NOT_STARTED | — |
+| BLOG | V0.3 | NOT_STARTED | — |
+| PAGE | V0.3 | NOT_STARTED | — |
+| ROUTE | V0.4 | NOT_STARTED | — |
+| SEO | V0.4 | NOT_STARTED | — |
+| THEME | V0.5 | NOT_STARTED | — |
+| LAYOUT | V0.5 | NOT_STARTED | — |
+| WIDGET | V0.5 | NOT_STARTED | — |
+| MENU | V0.5 | NOT_STARTED | — |
+| QUERY | V0.6 | NOT_STARTED | — |
+| RENDER | V0.6 | NOT_STARTED | — |
+| BUILDER | V0.6 | NOT_STARTED | — |
+| SLIDER | V0.6 | NOT_STARTED | — |
+| SEARCH | V0.7 | NOT_STARTED | — |
+| FORMS | V0.7 | NOT_STARTED | — |
+| CUSTOM | V0.8 | NOT_STARTED | — |
+| IMPORT | V0.8 | NOT_STARTED | — |
+| MKT | V0.8 | NOT_STARTED | — |
+| PRIV | V0.9 | NOT_STARTED | — |
+| OPS | V0.9 | NOT_STARTED | — |
+| RELEASE | V1.0 | NOT_STARTED | — |
+
+## Status vocabulary
+NOT_STARTED; IN_PROGRESS; PARTIAL (implemented but not proven); BLOCKED; VERIFIED (acceptance evidence exists); DEFERRED (explicitly out of release scope).
+
+## Change log template
+- Date / phase / task IDs / commit or diff
+- Scope completed and remaining
+- Test command, environment, result, failure/skip reason
+- Evidence path, decision/ADR, risk and next task
+
+No implementation completion claims.
+
+## Starter implementation checkpoint (later same day)
+PARTIAL source emitted for CORE, ADMIN, SET, MEDIA, STORAGE, THUMB, CONTENT, PRODUCT, BLOG, PAGE, TAX, ROUTE, SEO, THEME, LAYOUT, WIDGET, MENU, QUERY, RENDER, SLIDER, SEARCH. Details and explicit schema deviations: IMPLEMENTATION_STATUS.md. No runtime validation; all acceptance checkboxes remain unchecked. Resume at V0.1 gate, fix boot/compatibility before further work.
+
+## V0.2-dev expansion
+PARTIAL code additions for custom types/fields/taxonomy, locale links, workflow, page/template blocks and binding, media selection/private local images, nested menu/widgets/dynamic slider, role override, form/lead/privacy retention, operations/backup/transfer, extension contract and design tokens. See IMPLEMENTATION_STATUS_V0.2.md and UPGRADE_V0.2.md. All PHP/runtime tests and phase gates still pending.
+
+## V0.3-dev hybrid refactor (2026-12-23)
+HYB-03: PARTIAL. Added migrations, subtype models, draft service mapping, admin edit hydration, integrity audit, and feature test source. No PHP/composer/docker available; runtime gates BLOCKED. No change to planned V0.3 phase completion or V1.0 release. See IMPLEMENTATION_STATUS_V0.3.md and UPGRADE_V0.3.md.
+
+## V0.4-dev security hardening (2026-12-24)
+PARTIAL: source and documentation added. Runtime gates BLOCKED (PHP, Composer, Docker, Apache unavailable). No live migration/deployment. See IMPLEMENTATION_STATUS_V0.4.md, SECURITY_CHECKLIST.md.

@@ -1,0 +1,9 @@
+flowchart LR
+  A[Authorized upload] --> B[Quarantine and validation]
+  B --> C[Original immutable key]
+  C --> D[Media ID and metadata]
+  D --> E[Queue preset jobs]
+  E --> F[Versioned variants]
+  F --> G[URL resolver]
+  C --> G
+  G --> H[Public CDN or authorized signed download]

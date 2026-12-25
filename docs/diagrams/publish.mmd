@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor Editor
+  participant Admin
+  participant Policy
+  participant Content
+  participant DB
+  participant Worker
+  Editor->>Admin: Publish candidate revision
+  Admin->>Policy: authorize publish
+  Admin->>Content: validate revision and expected version
+  Content->>DB: transaction lock + URL reserve + projection + outbox
+  DB-->>Content: commit
+  Content-->>Editor: published revision
+  Worker->>DB: claim outbox event
+  Worker->>Worker: invalidate cache; update search; rebuild sitemap
+  Worker->>DB: mark event processed

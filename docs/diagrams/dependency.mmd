@@ -1,0 +1,19 @@
+flowchart TD
+  UI[Filament / Blade / API / CLI] --> MOD[Product Blog Page CustomContent Forms Leads]
+  MOD --> CONTENT[Content Workflow Fields Taxonomy Relationships]
+  CONTENT --> CORE[Kernel Settings Authorization Events]
+  CONTENT --> MEDIA[Media]
+  CONTENT --> ROUTE[URL Registry SEO]
+  MEDIA --> CORE
+  ROUTE --> CORE
+  QUERY[Query Search Read Models] --> CONTENT
+  RENDER[Component Registry Rendering Binding] --> QUERY
+  RENDER --> MEDIA
+  RENDER --> ROUTE
+  APPEAR[Theme Layout Widget Menu Slider Templates] --> RENDER
+  UI --> APPEAR
+  CORE --> INF[MySQL Queue Cache]
+  MEDIA --> STORE[Local S3 CDN Adapters]
+  QUERY --> SEARCH[Database Scout Adapter]
+  PLUG[Optional Plugins] --> CORE
+  PLUG --> CONTENT

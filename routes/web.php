@@ -1,0 +1,12 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\{SiteController,MediaController};
+Route::get('/',[SiteController::class,'home']);
+Route::get('/search',[SiteController::class,'search'])->middleware('throttle:60,1');
+Route::get('/sitemap.xml',[SiteController::class,'sitemap']);
+Route::get('/robots.txt',[SiteController::class,'robots']);
+Route::get('/media/{uuid}/{variant?}',MediaController::class)->whereUuid('uuid')->where('variant','original|[0-9]+')->name('cms.media');
+Route::get('/forms/{key}',[\App\Http\Controllers\FormController::class,'show'])->where('key','[a-z0-9-]+')->name('cms.form');
+Route::post('/forms/{key}',[\App\Http\Controllers\FormController::class,'submit'])->where('key','[a-z0-9-]+')->middleware('throttle:5,1')->name('cms.form.submit');
+Route::get('/catalog/{type}',[SiteController::class,'catalog'])->where('type','[a-z0-9-]+')->middleware('throttle:60,1')->name('cms.catalog');
+Route::get('/{path}',[SiteController::class,'show'])->where('path','(?!(?:admin|api|storage|build|media|up|health|login|logout|install|livewire|filament|search|forms|catalog)(?:/|$))[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*');

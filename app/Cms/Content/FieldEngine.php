@@ -1,0 +1,30 @@
+<?php
+namespace App\Cms\Content;
+use App\Models\{FieldDefinition,PublishedContent};
+use Illuminate\Support\Facades\{Validator,DB};
+use Illuminate\Validation\Rule;
+final class FieldEngine {
+ public function validate(string $type,array $input):array {
+    $rules=[];
+    foreach(FieldDefinition::where('content_type',$type)->get() as $d){
+        $base=$d->required?'required':'nullable';
+        $rules[$d->key]=[$base,...match($d->field_type){
+            'number'=>['numeric','between:-999999999999,999999999999'],'boolean'=>['boolean'],'date'=>['date_format:Y-m-d'],
+            'select'=>[Rule::in(array_keys($d->choices??[]))],'media'=>['integer',Rule::exists('media','id')->where('is_private',false)],
+            'textarea'=>['string','max:2000'],default=>['string','max:191'],
+        }];
+    }
+    return Validator::make($input,$rules)->validate();
+ }
+ public function publicValues(string $type,array $values):array {
+    $keys=FieldDefinition::where('content_type',$type)->where('is_public',true)->pluck('key')->all();
+    return array_intersect_key($values,array_flip($keys));
+ }
+ public function project(PublishedContent $record,array $values):void {
+    DB::table('published_field_values')->where('published_content_id',$record->id)->delete();
+    foreach(FieldDefinition::where('content_type',$record->type)->where('is_public',true)->get() as $d){
+        $v=$values[$d->key]??null;if($v===null||is_array($v))continue;
+        DB::table('published_field_values')->insert(['published_content_id'=>$record->id,'field_key'=>$d->key,'value_text'=>mb_substr((string)$v,0,191),'value_number'=>$d->field_type==='number'?$v:null]);
+    }
+ }
+}

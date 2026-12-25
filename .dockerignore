@@ -1,0 +1,8 @@
+.env
+.env.*
+.git
+vendor
+node_modules
+storage/logs
+storage/app/private
+storage/app/public
