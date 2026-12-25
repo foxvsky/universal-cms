@@ -1,6 +1,6 @@
 # Master checklist
 
-All unchecked = NOT_STARTED. Feature IDs refer to design scope; acceptance IDs refer to testable outcomes in module files. P2/optional features may be deferred, never silently considered passed.
+Unchecked = NOT_STARTED, partial, or not yet verified. Ticked items have dated evidence in PROGRESS.md. Feature IDs refer to design scope; acceptance IDs refer to testable outcomes in module files. P2/optional features may be deferred, never silently considered passed.
 
 ## CORE — CMS Kernel, Registry, Hooks, Installer, SDK (V0.1, P0)
 
@@ -9,7 +9,7 @@ All unchecked = NOT_STARTED. Feature IDs refer to design scope; acceptance IDs r
 - [ ] CORE-F03 feature flags
 - [ ] CORE-F04 registry
 - [ ] CORE-F05 events/outbox
-- [ ] CORE-F06 install wizard CLI-first
+- [x] CORE-F06 install wizard CLI-first
 - [ ] CORE-F07 developer CLI
 - [ ] CORE-F08 plugin SDK contracts
 - [ ] CORE-F09 release compatibility
@@ -20,7 +20,7 @@ Acceptance: [module spec](modules/CORE.md)
 
 - [ ] ADMIN-F01 Users
 - [ ] ADMIN-F02 roles
-- [ ] ADMIN-F03 permissions
+- [x] ADMIN-F03 permissions
 - [ ] ADMIN-F04 dashboard/admin widgets
 - [ ] ADMIN-F05 email reset
 - [ ] ADMIN-F06 2FA

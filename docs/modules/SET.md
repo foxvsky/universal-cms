@@ -1,5 +1,5 @@
 # SET — Typed System Settings
-Phase V0.1 · P0 · NOT_STARTED
+Phase V0.1 · P0 · PARTIAL (SET-AC01/05/06 verified 2026-12-26; reset/versioned update not implemented; see ../PROGRESS.md)
 Dependencies: CORE,ADMIN
 
 ## Scope
@@ -32,12 +32,12 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] SET-AC01: Invalid type rejected
+- [x] SET-AC01: Invalid type rejected
 - [ ] SET-AC02: reset uses default
 - [ ] SET-AC03: concurrent update 409
 - [ ] SET-AC04: sensitive value never in export/API/log
-- [ ] SET-AC05: cached setting updates
-- [ ] SET-AC06: DB/APP_KEY cannot edit from Admin
+- [x] SET-AC05: cached setting updates
+- [x] SET-AC06: DB/APP_KEY cannot edit from Admin
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

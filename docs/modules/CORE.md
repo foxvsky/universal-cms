@@ -1,5 +1,5 @@
 # CORE — CMS Kernel, Registry, Hooks, Installer, SDK
-Phase V0.1 · P0 · NOT_STARTED
+Phase V0.1 · P0 · PARTIAL (CORE-AC01/02/06 verified 2026-12-26; see ../PROGRESS.md runtime + acceptance review)
 Dependencies: -
 
 ## Scope
@@ -22,12 +22,12 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] CORE-AC01: Fresh install works using local services
-- [ ] CORE-AC02: repeated install cannot take over
+- [x] CORE-AC01: Fresh install works using local services
+- [x] CORE-AC02: repeated install cannot take over
 - [ ] CORE-AC03: cycle/missing dependency refused
 - [ ] CORE-AC04: adapter mock and real wiring distinguishable
 - [ ] CORE-AC05: disabled module unavailable via UI and API
-- [ ] CORE-AC06: no credential default
+- [x] CORE-AC06: no credential default
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

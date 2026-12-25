@@ -1,5 +1,5 @@
 # ADMIN — Administration, RBAC, audit
-Phase V0.1 · P0 · NOT_STARTED
+Phase V0.1 · P0 · PARTIAL (ADMIN-AC01..AC06 verified 2026-12-26; password reset, login history and notification center not implemented; see ../PROGRESS.md)
 Dependencies: CORE
 
 ## Scope
@@ -20,12 +20,12 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] ADMIN-AC01: Editor cannot publish without permission or change settings
-- [ ] ADMIN-AC02: SEO cannot mutate unrelated content
-- [ ] ADMIN-AC03: disabled user loses access
-- [ ] ADMIN-AC04: cannot delete last superadmin
-- [ ] ADMIN-AC05: denial via crafted API/Livewire tested
-- [ ] ADMIN-AC06: audit contains no secrets
+- [x] ADMIN-AC01: Editor cannot publish without permission or change settings
+- [x] ADMIN-AC02: SEO cannot mutate unrelated content
+- [x] ADMIN-AC03: disabled user loses access
+- [x] ADMIN-AC04: cannot delete last superadmin
+- [x] ADMIN-AC05: denial via crafted API/Livewire tested
+- [x] ADMIN-AC06: audit contains no secrets
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

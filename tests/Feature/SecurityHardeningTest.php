@@ -89,5 +89,7 @@ it('encrypts and hides MFA fields and prevents changing super admin record',func
     $admin->forceFill(['app_authentication_secret'=>'fixture-secret','app_authentication_recovery_codes'=>['fixture-code']])->save();
     expect($admin->getRawOriginal('app_authentication_secret'))->not->toContain('fixture-secret');
     expect($admin->toArray())->not->toHaveKey('app_authentication_secret');
-    expect(Gate::forUser($admin)->allows('update',$other))->toBeFalse();
+    expect(Gate::forUser($admin)->allows('update',$other))->toBeFalse()
+        ->and(Gate::forUser($admin)->allows('delete',$other))->toBeFalse()
+        ->and(Gate::forUser($admin)->allows('delete',$admin))->toBeFalse();
 });
