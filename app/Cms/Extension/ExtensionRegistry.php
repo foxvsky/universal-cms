@@ -4,6 +4,7 @@ final class ExtensionRegistry {
  private array $components=[];
  private array $keys=[];
  public function boot():void {
+    \App\Cms\Core\ModuleManifest::load();
     foreach(config('cms.extensions',[]) as $class){
         $provider=app($class);
         if(!$provider instanceof TrustedExtension)throw new \RuntimeException('Invalid extension contract');

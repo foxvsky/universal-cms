@@ -1,5 +1,5 @@
 # CORE — CMS Kernel, Registry, Hooks, Installer, SDK
-Phase V0.1 · P0 · PARTIAL (CORE-AC01/02/06 verified 2026-12-26; see ../PROGRESS.md runtime + acceptance review)
+Phase V0.1 · P0 · PARTIAL (CORE-AC01/02/03/06 verified 2026-12-26; see ../PROGRESS.md runtime + acceptance review)
 Dependencies: -
 
 ## Scope
@@ -24,7 +24,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 ## Acceptance
 - [x] CORE-AC01: Fresh install works using local services
 - [x] CORE-AC02: repeated install cannot take over
-- [ ] CORE-AC03: cycle/missing dependency refused
+- [x] CORE-AC03: cycle/missing dependency refused
 - [ ] CORE-AC04: adapter mock and real wiring distinguishable
 - [ ] CORE-AC05: disabled module unavailable via UI and API
 - [x] CORE-AC06: no credential default
