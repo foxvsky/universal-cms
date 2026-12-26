@@ -26,7 +26,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] SEO-AC04: JSON-LD escaped and truthful
 - [x] SEO-AC05: changed slug updates menu/breadcrumb/sitemap
 - [x] SEO-AC06: repeated metadata flags
-- [ ] SEO-AC07: external scans SSRF restricted
+- [ ] SEO-AC07: external scans SSRF restricted — BLOCKED (2026-12-26): no external scan feature exists; SSRF boundary not implemented
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

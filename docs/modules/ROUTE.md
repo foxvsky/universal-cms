@@ -27,7 +27,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] ROUTE-AC04: old slug 301 to current canonical after multiple renames
 - [x] ROUTE-AC05: loop/chain audited
 - [x] ROUTE-AC06: 404 aggregate safe
-- [ ] ROUTE-AC07: bulk collision aborts without partial publish
+- [ ] ROUTE-AC07: bulk collision aborts without partial publish — BLOCKED (2026-12-26): no bulk publish flow exists in current codebase
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

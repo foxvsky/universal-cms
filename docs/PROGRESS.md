@@ -297,3 +297,5 @@ Gaps/risks:
 - Local dev brand settings/menu were changed by install `--apply-brand`; cleanup restores backed up values.
 - Widgets/search advanced UX/builder not part of this slice.
 - HTTP smoke was in-container with `Host: universal-cms.local`; screenshots used host Chrome against `http://universal-cms.local/`.
+
+Cleanup (2026-12-26): original manifest was accidentally removed by test (fixed in code: isolated manifest path + recover action). Recovered manifest from Solar markers, then ran `php artisan cms:demo:solar cleanup --apply` on local dev DB (`lamp-php83`) — removed media 8, terms 7, contents 12, forms 1, sliders 1, menus 1. Menu/settings restored manually to pre-demo values (manifest had no backup because recovered).
