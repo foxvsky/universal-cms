@@ -1,5 +1,5 @@
 # SEO — SEO Engine and Discovery
-Phase V0.4 · P0 · NOT_STARTED
+Phase V0.4 · P0 · PARTIAL
 Dependencies: ROUTE,CONTENT,MEDIA
 
 ## Scope
@@ -20,12 +20,12 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] SEO-AC01: Meta fallback correct
-- [ ] SEO-AC02: no draft/private/noindex URL in sitemap
-- [ ] SEO-AC03: canonical host safe
-- [ ] SEO-AC04: JSON-LD escaped and truthful
+- [x] SEO-AC01: Meta fallback correct
+- [x] SEO-AC02: no draft/private/noindex URL in sitemap
+- [x] SEO-AC03: canonical host safe
+- [x] SEO-AC04: JSON-LD escaped and truthful
 - [ ] SEO-AC05: changed slug updates menu/breadcrumb/sitemap
-- [ ] SEO-AC06: repeated metadata flags
+- [x] SEO-AC06: repeated metadata flags
 - [ ] SEO-AC07: external scans SSRF restricted
 
 ## Test / evidence

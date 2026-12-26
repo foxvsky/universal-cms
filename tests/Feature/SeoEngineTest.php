@@ -1,0 +1,137 @@
+<?php
+
+use App\Cms\Content\ContentService;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function seoActor(): User
+{
+    return User::create(['name' => 'SEO Actor', 'email' => uniqid() . '@example.test', 'password' => 'FixtureOnly_123!', 'role' => 'super_admin', 'active' => true]);
+}
+
+it('falls back meta title/description correctly (AC01)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+
+    $content = $svc->saveDraft($actor, 'post', [
+        'title' => 'Fallback Title',
+        'slug' => 'fallback-title',
+        'layout' => 'boxed',
+        'excerpt' => 'Fallback excerpt',
+        'body' => '<p>body</p>',
+    ]);
+    $svc->publish($actor, $content);
+    $path = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($content->id);
+
+    $html = (string) $this->get($path)->assertOk()->getContent();
+    expect($html)->toContain('<title>Fallback Title</title>')
+        ->and($html)->toContain('meta name="description" content="Fallback excerpt"')
+        ->and($html)->toContain('meta property="og:title" content="Fallback Title"');
+
+    $content = $svc->saveDraft($actor, 'post', [
+        'title' => 'Fallback Title',
+        'slug' => 'fallback-title',
+        'layout' => 'boxed',
+        'excerpt' => 'Fallback excerpt',
+        'body' => '<p>body</p>',
+        'seo_title' => 'SEO Title',
+        'seo_description' => 'SEO Description',
+    ], $content->fresh(), $content->fresh()->lock_version);
+    $svc->publish($actor, $content->fresh());
+
+    $html2 = (string) $this->get($path)->assertOk()->getContent();
+    expect($html2)->toContain('<title>SEO Title</title>')
+        ->and($html2)->toContain('meta name="description" content="SEO Description"');
+});
+
+it('keeps draft/private/noindex out of sitemap (AC02)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+
+    $public = $svc->saveDraft($actor, 'post', ['title' => 'Public', 'slug' => 'public-post', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+    $svc->publish($actor, $public);
+
+    $draft = $svc->saveDraft($actor, 'post', ['title' => 'Draft', 'slug' => 'draft-post', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+
+    $private = $svc->saveDraft($actor, 'post', ['title' => 'Private', 'slug' => 'private-post', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+    $svc->publish($actor, $private);
+    $svc->setPrivate($actor, $private->fresh());
+
+    $noindex = $svc->saveDraft($actor, 'post', ['title' => 'Noindex', 'slug' => 'noindex-post', 'layout' => 'boxed', 'body' => '<p>x</p>', 'noindex' => true]);
+    $svc->publish($actor, $noindex);
+
+    $xml = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($xml)->toContain('/public-post')
+        ->and($xml)->not->toContain('/draft-post')
+        ->and($xml)->not->toContain('/private-post')
+        ->and($xml)->not->toContain('/noindex-post');
+});
+
+it('uses configured host for canonical and does not trust request host (AC03)', function () {
+    config()->set('app.url', 'https://example.test');
+    \Illuminate\Support\Facades\URL::forceRootUrl('https://example.test');
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Host', 'slug' => 'host-safe', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+    $svc->publish($actor, $page);
+
+    $html = (string) $this->get('/host-safe', ['Host' => 'evil.test'])->assertOk()->getContent();
+    expect($html)->toContain('<link rel="canonical" href="https://example.test/host-safe">')
+        ->and($html)->not->toContain('http://evil.test/host-safe')
+        ->and($html)->not->toContain('https://evil.test/host-safe');
+});
+
+it('escapes JSON-LD and includes only truthful fields (AC04)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'JSON <script>alert(1)</script>',
+        'slug' => 'json-safe',
+        'layout' => 'boxed',
+        'excerpt' => 'Excerpt with </script><img onerror=x>',
+        'body' => '<p>x</p>',
+    ]);
+    $svc->publish($actor, $post);
+
+    $path = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($post->id);
+    $html = (string) $this->get($path)->assertOk()->getContent();
+    preg_match('/<script type="application\\/ld\\+json">(.*?)<\\/script>/s', $html, $m);
+    $jsonLd = $m[1] ?? '';
+    expect($html)->toContain('application/ld+json')
+        ->and($jsonLd)->toContain('\\u003Cscript\\u003Ealert(1)\\u003C/script\\u003E')
+        ->and($jsonLd)->not->toContain('<script')
+        ->and($jsonLd)->not->toContain('</script>')
+        ->and($jsonLd)->not->toContain('<img')
+        ->and($html)->not->toContain('"price"')
+        ->and($html)->not->toContain('"offers"')
+        ->and($html)->not->toContain('"aggregateRating"');
+});
+
+it('updates sitemap canonical after slug change (AC05)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Slug Change', 'slug' => 'old-slug', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+    $svc->publish($actor, $page);
+
+    $xml1 = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($xml1)->toContain('/old-slug');
+
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Slug Change', 'slug' => 'new-slug', 'layout' => 'boxed', 'body' => '<p>x</p>'], $page->fresh(), $page->fresh()->lock_version);
+    $svc->publish($actor, $page->fresh());
+
+    $xml2 = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($xml2)->toContain('/new-slug')
+        ->and($xml2)->not->toContain('/old-slug');
+});
+
+it('renders robots noindex/follow for noindex content (AC06)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Noindex Meta', 'slug' => 'noindex-meta', 'layout' => 'boxed', 'body' => '<p>x</p>', 'noindex' => true]);
+    $svc->publish($actor, $page);
+
+    $html = (string) $this->get('/noindex-meta')->assertOk()->getContent();
+    expect($html)->toContain('<meta name="robots" content="noindex,follow">');
+});
