@@ -73,3 +73,52 @@ it('blocks page parent cycles (AC02)', function () {
         'title' => 'A', 'slug' => 'a', 'layout' => 'boxed', 'body' => '<p>a</p>', 'parent_id' => $c->id,
     ], $a->fresh(), $a->fresh()->lock_version))->toThrow(\Illuminate\Validation\ValidationException::class);
 });
+
+it('enforces one homepage per locale (AC03)', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+
+    $a = $svc->saveDraft($actor, 'page', ['title' => 'Home A', 'slug' => 'home-a', 'layout' => 'boxed', 'body' => '<p>a</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $a);
+    $svc->setHomepage($actor, $a->fresh(), 'vi');
+
+    $this->assertDatabaseHas('cms_homepages', ['locale' => 'vi', 'content_id' => $a->id]);
+
+    // Setting another page for same locale replaces it.
+    $b = $svc->saveDraft($actor, 'page', ['title' => 'Home B', 'slug' => 'home-b', 'layout' => 'boxed', 'body' => '<p>b</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $b);
+    $svc->setHomepage($actor, $b->fresh(), 'vi');
+
+    $this->assertDatabaseHas('cms_homepages', ['locale' => 'vi', 'content_id' => $b->id]);
+    expect(\Illuminate\Support\Facades\DB::table('cms_homepages')->where('locale', 'vi')->count())->toBe(1);
+
+    // Unpublished page cannot be homepage.
+    $draft = $svc->saveDraft($actor, 'page', ['title' => 'Draft', 'slug' => 'draft-home', 'layout' => 'boxed', 'body' => '<p>d</p>', 'locale' => 'vi']);
+    expect(fn () => $svc->setHomepage($actor, $draft, 'vi'))->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    // Non-root page cannot be homepage.
+    $child = $svc->saveDraft($actor, 'page', ['title' => 'Child', 'slug' => 'child-home', 'layout' => 'boxed', 'body' => '<p>c</p>', 'locale' => 'vi', 'parent_id' => $b->id]);
+    $svc->publish($actor, $child);
+    expect(fn () => $svc->setHomepage($actor, $child->fresh(), 'vi'))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+it('requires safe fallback/replacement when unpublishing homepage (AC04)', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+
+    $home = $svc->saveDraft($actor, 'page', ['title' => 'Home', 'slug' => 'home', 'layout' => 'boxed', 'body' => '<p>h</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $home);
+    $svc->setHomepage($actor, $home->fresh(), 'vi');
+
+    // Direct unpublish blocked.
+    expect(fn () => $svc->unpublish($actor, $home->fresh()))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $this->assertDatabaseHas('cms_homepages', ['locale' => 'vi', 'content_id' => $home->id]);
+
+    // Unpublish with replacement works.
+    $replacement = $svc->saveDraft($actor, 'page', ['title' => 'Home2', 'slug' => 'home2', 'layout' => 'boxed', 'body' => '<p>h2</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $replacement);
+    $svc->unpublish($actor, $home->fresh(), $replacement->id);
+
+    $this->assertDatabaseHas('cms_homepages', ['locale' => 'vi', 'content_id' => $replacement->id]);
+    expect(\App\Models\PublishedContent::where('content_id', $home->id)->exists())->toBeFalse();
+});

@@ -22,8 +22,8 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 ## Acceptance
 - [x] PAGE-AC01: Page media stored by ID
 - [x] PAGE-AC02: parent cycle blocked
-- [ ] PAGE-AC03: one homepage per locale
-- [ ] PAGE-AC04: unpublishing home requires safe fallback or replacement
+- [x] PAGE-AC03: one homepage per locale
+- [x] PAGE-AC04: unpublishing home requires safe fallback or replacement
 - [ ] PAGE-AC05: root route unique
 - [ ] PAGE-AC06: full-width/sidebar verified when layout implemented
 

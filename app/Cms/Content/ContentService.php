@@ -117,9 +117,49 @@ final class ContentService {
             throw $e;
         }
     }
-    public function unpublish(User $actor,Content $record): void {
+    private function assertNotHomepageOrReplaced(Content $content, ?int $replacementContentId = null): void
+    {
+        $homeRows = DB::table('cms_homepages')->where('content_id', $content->id)->get();
+        if ($homeRows->isEmpty()) return;
+        if ($replacementContentId !== null) {
+            $replacement = Content::find($replacementContentId);
+            if (!$replacement || $replacement->type !== 'page' || $replacement->id === $content->id) {
+                throw ValidationException::withMessages(['homepage' => 'Trang thay thế homepage không hợp lệ.']);
+            }
+            foreach ($homeRows as $row) {
+                $this->setHomepageRecord($replacement, (string)$row->locale);
+            }
+            return;
+        }
+        throw ValidationException::withMessages(['homepage' => 'Không thể gỡ xuất bản trang đang là homepage. Hãy đặt homepage thay thế trước.']);
+    }
+
+    private function setHomepageRecord(Content $record, string $locale): void
+    {
+        if ($record->type !== 'page') throw ValidationException::withMessages(['homepage' => 'Chỉ trang mới có thể làm homepage.']);
+        $detail = DB::table('pages')->where('content_id', $record->id)->first();
+        if ($detail && $detail->parent_id !== null) throw ValidationException::withMessages(['homepage' => 'Homepage phải là trang gốc (không có trang cha).']);
+        if (!PublishedContent::where('content_id', $record->id)->exists()) throw ValidationException::withMessages(['homepage' => 'Chỉ trang đã xuất bản mới có thể làm homepage.']);
+        DB::table('cms_homepages')->updateOrInsert(
+            ['locale' => $locale],
+            ['content_id' => $record->id, 'updated_at' => now(), 'created_at' => now()]
+        );
+    }
+
+    public function setHomepage(User $actor, Content $record, ?string $locale = null): void
+    {
+        $this->authorize($actor, 'content.publish');
+        DB::transaction(function () use ($actor, $record, $locale) {
+            $c = Content::lockForUpdate()->findOrFail($record->id);
+            $loc = $locale ?? $c->locale ?? app()->getLocale();
+            $this->setHomepageRecord($c, $loc);
+            Audit::record('homepage.set', 'content', $c->id, $actor->id);
+        });
+    }
+
+    public function unpublish(User $actor,Content $record, ?int $replacementHomepageId = null): void {
         $this->authorize($actor,'content.publish');
-        DB::transaction(function()use($record,$actor){$c=Content::lockForUpdate()->findOrFail($record->id);PublishedContent::where('content_id',$c->id)->delete();$c->update(['published_revision_id'=>null,'published_at'=>null,'workflow'=>'draft','schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null]);Audit::record('unpublished','content',$c->id,$actor->id);});
+        DB::transaction(function()use($record,$actor,$replacementHomepageId){$c=Content::lockForUpdate()->findOrFail($record->id);$this->assertNotHomepageOrReplaced($c,$replacementHomepageId);PublishedContent::where('content_id',$c->id)->delete();$c->update(['published_revision_id'=>null,'published_at'=>null,'workflow'=>'draft','schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null]);Audit::record('unpublished','content',$c->id,$actor->id);});
     }
     public function submit(User $actor,Content $record):void {
         $this->authorize($actor,'content.write');DB::transaction(function()use($actor,$record){
@@ -147,6 +187,7 @@ final class ContentService {
         $this->authorize($actor,'content.publish');
         DB::transaction(function()use($actor,$record){
             $c=Content::lockForUpdate()->findOrFail($record->id);
+            $this->assertNotHomepageOrReplaced($c);
             PublishedContent::where('content_id',$c->id)->delete();
             $c->update(['workflow'=>'archived','archived_at'=>now(),'published_revision_id'=>null,'published_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null,'unpublish_at'=>null]);
             Audit::record('content.archived','content',$c->id,$actor->id);
@@ -156,6 +197,7 @@ final class ContentService {
         $this->authorize($actor,'content.publish');
         DB::transaction(function()use($actor,$record){
             $c=Content::lockForUpdate()->findOrFail($record->id);
+            $this->assertNotHomepageOrReplaced($c);
             PublishedContent::where('content_id',$c->id)->delete();
             $c->update(['workflow'=>'private','published_revision_id'=>null,'published_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null,'unpublish_at'=>null]);
             Audit::record('content.private','content',$c->id,$actor->id);
@@ -165,6 +207,7 @@ final class ContentService {
         $this->authorize($actor,'content.write');
         DB::transaction(function()use($actor,$record){
             $c=Content::lockForUpdate()->findOrFail($record->id);
+            $this->assertNotHomepageOrReplaced($c);
             PublishedContent::where('content_id',$c->id)->delete();
             $c->update(['workflow'=>'trash','trashed_at'=>now(),'archived_at'=>null,'published_revision_id'=>null,'published_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null,'unpublish_at'=>null]);
             Audit::record('content.trashed','content',$c->id,$actor->id);
@@ -195,6 +238,7 @@ final class ContentService {
         return DB::transaction(function()use($actor,$record){
             $c=Content::lockForUpdate()->findOrFail($record->id);
             if(!$c->unpublish_at||$c->unpublish_at->isFuture())return false;
+            $this->assertNotHomepageOrReplaced($c);
             PublishedContent::where('content_id',$c->id)->delete();
             $c->update(['published_revision_id'=>null,'published_at'=>null,'workflow'=>'draft','unpublish_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null]);
             Audit::record('content.unpublished_scheduled','content',$c->id,$actor->id);
