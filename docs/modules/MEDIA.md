@@ -1,5 +1,5 @@
 # MEDIA — Media Library, Upload, Picker
-Phase V0.2 · P0 · PARTIAL (slices 1-3 verified 2026-12-26: folders/metadata/dedupe/replace, multi-upload/picker, transform/SSRF-import/trash-usage/quota/private; open: F05 clipboard paste only (Filament hardcodes allowPaste:false; drag-drop native); see ../PROGRESS.md)
+Phase V0.2 · P0 · VERIFIED (all MEDIA F-items and AC01-AC16 ticked 2026-12-26; paste interaction itself not browser-tested - see ../PROGRESS.md)
 Dependencies: CORE,ADMIN,SET
 
 ## Scope
@@ -34,6 +34,11 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] MEDIA-AC09: batch upload accepts files without requiring a chosen storage name and reports each result
 - [x] MEDIA-AC10: URL import validates destination and content, blocks SSRF, and enforces redirect, timeout, and size limits
 - [x] MEDIA-AC11: editor media picker can browse folders, preview thumbnails, and select one or multiple media IDs
+- [x] MEDIA-AC12: URL import tests cover redirects, DNS/IP changes, private/link-local/metadata targets, unsupported content, oversized/slow responses, and cleanup on failure
+- [x] MEDIA-AC13: batch upload UI reports partial success accurately, removes failed staged files, and never returns an arbitrary first item as if the whole batch were one selection
+- [x] MEDIA-AC14: thumbnail grid and picker authorize every item/variant, paginate results, and show a safe fallback when a thumbnail is pending or unavailable
+- [x] MEDIA-AC15: editor picker integration is verified in the actual supported Filament editor flow, including single/multiple selection persistence and private-media authorization
+- [x] MEDIA-AC16: folder operations enforce actor authorization, parent ownership/visibility, cycle/depth constraints, and safe behavior when moving or deleting non-empty folders
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

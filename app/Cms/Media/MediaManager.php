@@ -60,8 +60,11 @@ final class MediaManager
     {
         $this->authorizeUpload($user);
         Validator::make(['name'=>$name,'alt'=>$alt,'caption'=>$caption,'title'=>$title], ['name'=>'required|string|max:200','alt'=>'nullable|string|max:250','caption'=>'nullable|string|max:500','title'=>'nullable|string|max:200'])->validate();
-        if ($folderId !== null && !MediaFolder::whereKey($folderId)->exists()) {
-            throw ValidationException::withMessages(['folder_id'=>'Thư mục không tồn tại.']);
+        if ($folderId !== null) {
+            $folder = MediaFolder::whereKey($folderId)->first();
+            if (!$folder || !$this->folderVisibleTo($user, $folder)) {
+                throw ValidationException::withMessages(['folder_id'=>'Thư mục không tồn tại.']);
+            }
         }
 
         $prepared = $this->prepareStaged($user, $staged);
@@ -139,29 +142,62 @@ final class MediaManager
      * Names are derived from the staged basename (user-editable metadata afterwards);
      * storage keys are always generated server-side.
      */
-    public function ingestMany(User $user, array $stagedList, ?int $folderId = null, bool $private = false, ?string $alt = null): array
+    public function ingestMany(User $user, array $stagedList, ?int $folderId = null, bool $private = false, ?string $alt = null, array $displayNames = []): array
     {
         $stagedList = array_values(array_filter($stagedList, fn($v) => is_string($v) && $v !== ''));
         if (count($stagedList) > 20) {
             throw ValidationException::withMessages(['upload'=>'Tối đa 20 file mỗi lần tải lên.']);
         }
-        if ($folderId !== null && !MediaFolder::whereKey($folderId)->exists()) {
-            throw ValidationException::withMessages(['folder_id'=>'Thư mục không tồn tại.']);
+        if ($folderId !== null) {
+            $folder = MediaFolder::whereKey($folderId)->first();
+            if (!$folder || !$this->folderVisibleTo($user, $folder)) {
+                throw ValidationException::withMessages(['folder_id'=>'Thư mục không tồn tại.']);
+            }
         }
+        $local = Storage::disk('local');
         $results = [];
         $created = [];
         foreach ($stagedList as $staged) {
-            $name = mb_substr(basename($staged), 0, 200);
+            $displayName = $this->sanitizeDisplayName((string)($displayNames[$staged] ?? basename($staged)));
+            $effectiveStaged = $staged;
             try {
-                $media = $this->ingest($user, $staged, $name === '' ? 'upload' : $name, $alt, $private, $folderId);
-                $results[] = ['staged'=>$staged,'ok'=>true,'media_id'=>$media->id,'error'=>null];
+                // Rename unsafe staged basenames (spaces/diacritics/traversal) to a generated safe name;
+                // the original filename survives only as editable display metadata.
+                if (!preg_match('~^staged/'.(int)$user->id.'/[a-zA-Z0-9_-]{1,120}\.(jpg|jpeg|png|webp)$~Di', $staged)) {
+                    $ext = strtolower(pathinfo($staged, PATHINFO_EXTENSION));
+                    if (!in_array($ext, ['jpg','jpeg','png','webp'], true)) $ext = 'png';
+                    $safeName = 'batch-' . Str::uuid() . '.' . $ext;
+                    $effectiveStaged = 'staged/' . $user->id . '/' . $safeName;
+                    if ($local->exists($staged)) $local->move($staged, $effectiveStaged);
+                }
+                $media = $this->ingest($user, $effectiveStaged, $displayName, $alt, $private, $folderId);
+                $results[] = ['staged'=>$staged,'name'=>$displayName,'ok'=>true,'media_id'=>$media->id,'error'=>null];
                 $created[] = $media->id;
             } catch (\Throwable $e) {
-                $results[] = ['staged'=>$staged,'ok'=>false,'media_id'=>null,'error'=>'File không hợp lệ hoặc bị từ chối.'];
+                // Failed staged files are always removed so they can never be retried as valid uploads.
+                try {
+                    if ($local->exists($effectiveStaged)) $local->delete($effectiveStaged);
+                    if ($effectiveStaged !== $staged && $local->exists($staged)) $local->delete($staged);
+                } catch (\Throwable) { /* best-effort cleanup */ }
+                $results[] = ['staged'=>$staged,'name'=>$displayName,'ok'=>false,'media_id'=>null,'error'=>'File không hợp lệ hoặc bị từ chối.'];
             }
         }
         Audit::record('media.batch_upload', 'media', implode(',', $created), $user->id);
         return ['results'=>$results,'created'=>$created,'failed'=>count($results)-count($created)];
+    }
+
+    private function sanitizeDisplayName(string $name): string
+    {
+        $name = str_replace(["\0"], '', basename(trim(urldecode($name))));
+        $name = preg_replace('/[\x00-\x1F\x7F]/u', '', $name) ?? '';
+        $name = trim($name);
+        return $name === '' ? 'upload' : mb_substr($name, 0, 200);
+    }
+
+    /** A folder is visible to its owner, to super admins, or when unowned (legacy/shared). */
+    public function folderVisibleTo(User $user, MediaFolder $folder): bool
+    {
+        return $user->role === 'super_admin' || $folder->owner_id === null || (int)$folder->owner_id === (int)$user->id;
     }
 
     /** Search media for editor pickers: public media plus the actor's own, optionally scoped to a folder. */
@@ -431,14 +467,46 @@ final class MediaManager
         Audit::record('media.purge', 'media', $uuid, $user->id);
     }
 
+    /** Delete an empty folder; non-empty folders (children or media) are refused. */
+    public function deleteFolder(User $user, MediaFolder $folder): void
+    {
+        abort_unless($user->allows('media.write'), 403);
+        abort_unless($this->folderVisibleTo($user, $folder), 403);
+        if ($folder->children()->exists() || $folder->media()->exists()) {
+            throw ValidationException::withMessages(['folder' => 'Thư mục không trống, không thể xóa.']);
+        }
+        $folder->delete();
+        Audit::record('media.folder_delete', 'media_folder', $folder->id, $user->id);
+    }
+
+    /** Trash many media records; in-use or unauthorized items are skipped individually. */
+    public function trashMany(User $user, array $mediaIds): array
+    {
+        $trashed = 0; $skipped = 0;
+        foreach (array_unique(array_map('intval', $mediaIds)) as $id) {
+            $media = Media::whereKey($id)->whereNull('deleted_at')->first();
+            if (!$media) { $skipped++; continue; }
+            try {
+                $this->trash($user, $media);
+                $trashed++;
+            } catch (\Throwable) {
+                $skipped++;
+            }
+        }
+        return ['trashed' => $trashed, 'skipped' => $skipped];
+    }
+
     public function createFolder(User $user, string $name, ?int $parentId = null): MediaFolder
     {
         abort_unless($user->allows('media.write'), 403);
         Validator::make(['name'=>$name], ['name'=>'required|string|max:120'])->validate();
-        if ($parentId !== null && !MediaFolder::whereKey($parentId)->exists()) {
-            throw ValidationException::withMessages(['parent_id'=>'Thư mục cha không tồn tại.']);
+        if ($parentId !== null) {
+            $parent = MediaFolder::whereKey($parentId)->first();
+            if (!$parent || !$this->folderVisibleTo($user, $parent)) {
+                throw ValidationException::withMessages(['parent_id'=>'Thư mục cha không tồn tại.']);
+            }
         }
-        $folder = MediaFolder::create(['parent_id'=>$parentId,'name'=>$name,'sort_order'=>0]);
+        $folder = MediaFolder::create(['parent_id'=>$parentId,'name'=>$name,'sort_order'=>0,'owner_id'=>$user->id]);
         Audit::record('media.folder_create', 'media_folder', $folder->id, $user->id);
         return $folder;
     }
@@ -446,8 +514,10 @@ final class MediaManager
     public function moveFolder(User $user, MediaFolder $folder, ?int $newParentId): MediaFolder
     {
         abort_unless($user->allows('media.write'), 403);
+        abort_unless($this->folderVisibleTo($user, $folder), 403);
         if ($newParentId !== null) {
-            if (!MediaFolder::whereKey($newParentId)->exists()) {
+            $parent = MediaFolder::whereKey($newParentId)->first();
+            if (!$parent || !$this->folderVisibleTo($user, $parent)) {
                 throw ValidationException::withMessages(['parent_id'=>'Thư mục cha không tồn tại.']);
             }
             if (MediaFolder::wouldCycle($folder->id, $newParentId)) {

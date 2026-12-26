@@ -15,7 +15,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 class AdminPanelProvider extends PanelProvider {
     public function panel(Panel $panel): Panel {
-        return $panel->default()->id('admin')->path('admin')->login()->profile()->multiFactorAuthentication([\Filament\Auth\MultiFactor\App\AppAuthentication::make()->recoverable()->codeWindow(2)], isRequired: (bool)config('security.require_mfa'))->brandName('Universal CMS')->navigationGroups([
+        return $panel->default()->id('admin')->path('admin')->login()->profile()->multiFactorAuthentication([\Filament\Auth\MultiFactor\App\AppAuthentication::make()->recoverable()->codeWindow(2)], isRequired: (bool)config('security.require_mfa'))->brandName('Universal CMS')->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn() => view('filament.media-paste'))->navigationGroups([
                 \Filament\Navigation\NavigationGroup::make('Nội dung'),
                 \Filament\Navigation\NavigationGroup::make('Thư viện'),
                 \Filament\Navigation\NavigationGroup::make('Giao diện'),

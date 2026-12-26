@@ -29,10 +29,10 @@ final class Fields {
     if(auth()->user()?->allows('media.write'))$select->createOptionForm([
         TextInput::make('alt')->label('Alt text')->maxLength(250),TextInput::make('caption')->label('Chú thích')->maxLength(500),
         Select::make('folder_id')->label('Thư mục')->options(fn()=>\App\Models\MediaFolder::orderBy('name')->pluck('name','id')->toArray())->searchable(),
-        FileUpload::make('upload')->label('Upload ảnh')->disk('local')->directory(fn()=> 'staged/'.auth()->id())->visibility('private')->acceptedFileTypes(['image/jpeg','image/png','image/webp'])->maxSize(20480)->multiple()->maxFiles(10)->required(),
+        FileUpload::make('upload')->label('Upload ảnh')->storeFileNamesIn('original_names')->disk('local')->directory(fn()=> 'staged/'.auth()->id())->visibility('private')->acceptedFileTypes(['image/jpeg','image/png','image/webp'])->maxSize(20480)->multiple()->maxFiles(10)->required(),
     ])->createOptionUsing(function(array $data)use($multiple){
         $uploads=is_array($data['upload']??null)?$data['upload']:array_filter([(string)($data['upload']??'')]);
-        $out=app(\App\Cms\Media\MediaManager::class)->ingestMany(auth()->user(),$uploads,isset($data['folder_id'])&&$data['folder_id']!==''?(int)$data['folder_id']:null,false,$data['alt']??null);
+        $out=app(\App\Cms\Media\MediaManager::class)->ingestMany(auth()->user(),$uploads,isset($data['folder_id'])&&$data['folder_id']!==''?(int)$data['folder_id']:null,false,$data['alt']??null,is_array($data['original_names']??null)?$data['original_names']:[]);
         return $multiple?($out['created']?:null):($out['created'][0]??null);
     });
     return $select;
