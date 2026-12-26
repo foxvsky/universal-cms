@@ -113,3 +113,6 @@ PARTIAL. Added `App\Cms\Core\FeatureFlag::isEnabled(string $key): bool` reading 
 
 ## CORE-F05: outbox (2026-12-26)
 PARTIAL. Migration `2026_01_07_000001_create_outbox.php` creates `cms_outbox` (event, payload json, status pending/done, attempts, last_attempt_at). Model `App\Models\OutboxEntry`; service `App\Cms\Core\Outbox` with `queue(string $event, array $payload=[])` and `work(int $limit=50)` (dispatches via `event()`, marks done, retries failures by incrementing attempts). CLI `cms:outbox:work` registered in routes/console.php. Tests: `tests/Unit/OutboxTest.php` (1 case: queue then work dispatches the event) passing.
+
+## CORE-F08: plugin SDK contract tests (2026-12-26)
+PARTIAL. Extended `tests/Unit/ExtensionRegistryTest.php` with cases refusing duplicate extension key and invalid component name (both guarded in `ExtensionRegistry::boot()`). 4 cases total in that file, all passing.
