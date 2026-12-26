@@ -11,6 +11,16 @@ final class FieldEngine {
     if ($unknown !== []) {
         throw ValidationException::withMessages(['custom_fields' => 'Trường tùy chỉnh không hợp lệ: '.implode(', ', array_values($unknown))]);
     }
+    // Apply defaults for missing keys (F19). Explicit null/value in input is preserved.
+    foreach ($defs as $key => $def) {
+        if (!array_key_exists($key, $input) && $def->default_value !== null && $def->default_value !== '') {
+            $input[$key] = match ($def->field_type) {
+                'number' => is_numeric($def->default_value) ? 0 + $def->default_value : $def->default_value,
+                'boolean' => filter_var($def->default_value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
+                default => $def->default_value,
+            };
+        }
+    }
     $rules=[];
     foreach($defs as $key => $d){
         $base = ($d->required || $this->isConditionallyRequired($d, $input, $defs)) ? 'required' : 'nullable';

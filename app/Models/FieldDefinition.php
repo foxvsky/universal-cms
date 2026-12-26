@@ -3,8 +3,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class FieldDefinition extends Model {
     protected $table='field_definitions';
-    protected $fillable=['content_type','key','label','field_type','choices','conditions','required','is_public','sort'];
-    protected function casts(): array{return ['choices'=>'array','conditions'=>'array','required'=>'boolean','is_public'=>'boolean'];}
+    protected $fillable=['content_type','key','label','group_name','field_type','choices','conditions','default_value','is_translatable','is_filterable','is_searchable','show_in_listing','show_in_detail','required','is_public','sort'];
+    protected function casts(): array{return ['choices'=>'array','conditions'=>'array','required'=>'boolean','is_public'=>'boolean','is_translatable'=>'boolean','is_filterable'=>'boolean','is_searchable'=>'boolean','show_in_listing'=>'boolean','show_in_detail'=>'boolean'];}
 
     protected static function booted(): void
     {

@@ -191,3 +191,33 @@ it('enforces required conditional validation (AC02)', function () {
     $snapshot = $ok2->revisions()->latest('id')->value('snapshot');
     expect($snapshot['custom_fields'])->toMatchArray(['mode' => 'advanced', 'details' => 'filled']);
 });
+
+it('applies default values when custom field input is missing (F19)', function () {
+    $actor = fieldActor();
+    $svc = app(ContentService::class);
+    makeField('page', 'tone', 'text', ['default_value' => 'neutral']);
+    makeField('page', 'qty', 'number', ['default_value' => '5']);
+
+    $c = $svc->saveDraft($actor, 'page', [
+        'title' => 'Defaults', 'slug' => 'defaults', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'custom_fields' => [], // missing both
+    ]);
+    $snapshot = $c->revisions()->latest('id')->value('snapshot');
+    expect($snapshot['custom_fields']['tone'] ?? null)->toBe('neutral')
+        ->and((float) ($snapshot['custom_fields']['qty'] ?? 0))->toBe(5.0);
+
+    // Explicit value overrides default.
+    $c2 = $svc->saveDraft($actor, 'page', [
+        'title' => 'Defaults 2', 'slug' => 'defaults-2', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'custom_fields' => ['tone' => 'bold'],
+    ]);
+    $snapshot2 = $c2->revisions()->latest('id')->value('snapshot');
+    expect($snapshot2['custom_fields']['tone'] ?? null)->toBe('bold');
+});
+
+it('rejects filtering by a non-filterable public field (F21)', function () {
+    makeField('page', 'internal_note', 'text', ['is_public' => true, 'is_filterable' => false]);
+    $q = app(QueryEngine::class);
+    expect(fn () => $q->query('page', null, 'latest', 'vi', ['internal_note' => 'x'])->get())
+        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+});

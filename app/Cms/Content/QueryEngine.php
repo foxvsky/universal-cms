@@ -12,7 +12,7 @@ final class QueryEngine {
     abort_if(count($fields)>10,422);
     foreach($fields as $key=>$value){
         if(!is_string($key)||!preg_match('/^[a-z][a-z0-9_]{0,63}$/D',$key))abort(422);
-        $def=\App\Models\FieldDefinition::where('content_type',$type)->where('key',$key)->where('is_public',true)->first();
+        $def=\App\Models\FieldDefinition::where('content_type',$type)->where('key',$key)->where('is_public',true)->where('is_filterable',true)->first();
         abort_unless($def,422);
         $q->whereExists(function($sub) use ($def,$key,$value){
             $sub->selectRaw('1')->from('published_field_values')

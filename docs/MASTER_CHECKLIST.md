@@ -146,7 +146,7 @@ Acceptance: [module spec](modules/CONTENT.md)
 - [ ] FIELDS-F16 validation
 - [ ] FIELDS-F17 grouping
 - [ ] FIELDS-F18 conditional visibility
-- [ ] FIELDS-F19 defaults
+- [x] FIELDS-F19 defaults
 - [ ] FIELDS-F20 locale
 - [ ] FIELDS-F21 filter/search/display flags
 
