@@ -33,15 +33,26 @@ final class ContentService {
         if(!empty($v['translation_group']) && ($peer=Content::where('translation_group',$v['translation_group'])->first()) && $peer->type!==$type)throw ValidationException::withMessages(['translation_group'=>'Nhóm dịch phải cùng loại nội dung.']);
         if (!empty($v['custom_path'])) $v['custom_path']=$this->urls->normalize($v['custom_path']);
         if ($type!=='product') {$v['sku']=null;$v['price']=null;}
-        return DB::transaction(function() use ($actor,$type,$v,$record,$expectedVersion){
-            $content=$record ? Content::lockForUpdate()->findOrFail($record->id) : new Content(['uuid'=>(string)Str::uuid(),'type'=>$type]);
-            if ($record && ($content->type!==$type || $content->lock_version!==$expectedVersion)) throw ValidationException::withMessages(['title'=>'Bản nháp đã thay đổi. Hãy tải lại trang.']);
-            $content->fill(\Illuminate\Support\Arr::except($v,ContentDetails::FIELDS));$content->workflow='draft';$content->schedule_at=null;$content->scheduled_revision_id=null;$content->scheduled_by=null;$content->lock_version=($content->lock_version??0)+1;$content->save();
-            $this->details->write($content,$v,$record===null);
-            ContentRevision::create(['content_id'=>$content->id,'revision_no'=>$content->lock_version,'snapshot'=>$this->snapshot($content),'actor_id'=>$actor->id]);
-            Audit::record('draft.saved','content',$content->id,$actor->id);
-            return $content;
-        });
+        try {
+            return DB::transaction(function() use ($actor,$type,$v,$record,$expectedVersion){
+                $content=$record ? Content::lockForUpdate()->findOrFail($record->id) : new Content(['uuid'=>(string)Str::uuid(),'type'=>$type]);
+                if ($record && ($content->type!==$type || $content->lock_version!==$expectedVersion)) throw ValidationException::withMessages(['title'=>'Bản nháp đã thay đổi. Hãy tải lại trang.']);
+                $content->fill(\Illuminate\Support\Arr::except($v,ContentDetails::FIELDS));$content->workflow='draft';$content->schedule_at=null;$content->scheduled_revision_id=null;$content->scheduled_by=null;$content->lock_version=($content->lock_version??0)+1;$content->save();
+                $this->details->write($content,$v,$record===null);
+                ContentRevision::create(['content_id'=>$content->id,'revision_no'=>$content->lock_version,'snapshot'=>$this->snapshot($content),'actor_id'=>$actor->id]);
+                Audit::record('draft.saved','content',$content->id,$actor->id);
+                return $content;
+            });
+        } catch (QueryException $e) {
+            if (in_array((string)$e->getCode(), ['23000','23505'], true)) {
+                $msg = (string) $e->getMessage();
+                if (str_contains($msg, 'sku')) {
+                    throw ValidationException::withMessages(['sku' => 'SKU đã tồn tại.']);
+                }
+                throw ValidationException::withMessages(['title' => 'Dữ liệu bị trùng hoặc xung đột. Vui lòng kiểm tra lại.']);
+            }
+            throw $e;
+        }
     }
     private function snapshot(Content $c): array {
         return $c->only(['title','slug','custom_path','featured_media_id','gallery','related_ids','term_id','featured','seo_title','seo_description','noindex','term_ids','locale','translation_group']) + $this->details->read($c);

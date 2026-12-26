@@ -13,7 +13,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | CONTENT | V0.3 | VERIFIED | Workflow/lifecycle verified at feature level 2026-12-26. |
 | FIELDS | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine-level). Admin UI/grouping/conditional visibility/defaults/locale/filter flags/missing field types/type-change dry-run still open. |
 | TAX | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine/data level; no rendered breadcrumb UI yet). Term SEO/media/layout/arbitrary taxonomy/relations semantics still open. |
-| PRODUCT | V0.3 | NOT_STARTED | — |
+| PRODUCT | V0.3 | PARTIAL | AC01/AC03/AC04 evidenced 2026-12-26. AC02/AC05/AC06 open. |
 | BLOG | V0.3 | NOT_STARTED | — |
 | PAGE | V0.3 | NOT_STARTED | — |
 | ROUTE | V0.4 | NOT_STARTED | — |
@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **137 passed / 548 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **140 passed / 553 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): (PRODUCT slice follows), `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -204,3 +204,6 @@ AC02 evidence (test-only). Confirmed publish stores explicit `term_id` as primar
 
 ## TAX slice 4: taxonomy-driven breadcrumb/listing/filter evidence (2026-12-26)
 AC06 evidence (engine/data level). Added `Term::breadcrumb()` returning ancestor chain (root->self) with defensive cycle break; QueryEngine listing/filter already uses the same term. Test: `tests/Feature/TaxonomyTest.php` case 5 confirms breadcrumb follows same taxonomy chain and query by same term filters listing correctly. Full suite: 137 passed / 548 assertions in container `lamp-php83`. Ticked TAX-AC06. Note: no rendered frontend breadcrumb UI yet (RENDER/THEME phase); evidence is service/data consistency.
+
+## PRODUCT slice 1: SKU race guard + draft/gallery evidence (2026-12-26)
+PARTIAL (first PRODUCT slice). Hardened `ContentService::saveDraft()` to catch DB unique/constraint races (23000/23505) and return ValidationException (SKU-specific message when sku conflict). Tests: `tests/Feature/ProductTest.php` (3 cases) covering AC01 duplicate SKU rejected, AC03 draft product not listed by public QueryEngine, AC04 gallery order preserved through save/publish snapshot. Full suite: 140 passed / 553 assertions in container `lamp-php83`. Ticked PRODUCT-AC01/AC03/AC04. Not done: AC02 sale/promo price validation (no sale schema), AC05 canonical links, AC06 categories/tags indexable as configured.

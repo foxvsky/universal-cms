@@ -20,10 +20,10 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] PRODUCT-AC01: SKU collision race rejected
+- [x] PRODUCT-AC01: SKU collision race rejected
 - [ ] PRODUCT-AC02: price decimal and sale validation
-- [ ] PRODUCT-AC03: draft not listed
-- [ ] PRODUCT-AC04: gallery order maintained
+- [x] PRODUCT-AC03: draft not listed
+- [x] PRODUCT-AC04: gallery order maintained
 - [ ] PRODUCT-AC05: product/related post links follow canonical
 - [ ] PRODUCT-AC06: categories/tags indexable as configured
 
