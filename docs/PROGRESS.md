@@ -98,3 +98,6 @@ PARTIAL. Migration `2026_01_06_000001_create_login_histories.php` creates `login
 
 ## CORE-AC05: disabled module unavailable (2026-12-26)
 PARTIAL. Module definitions in `config/cms.php` may set `enabled` (default true). `App\Cms\Core\ModuleManifest::load()` filters out disabled modules; a module depending on a disabled (missing) module is refused with `RuntimeException`. Tests: `tests/Unit/ModuleManifestTest.php` extended (exclude disabled, refuse dependent of disabled) 2 new cases. Full suite in container: 48 passed / 158 assertions.
+
+## CORE-F04: extension registry (2026-12-26)
+PARTIAL. `ExtensionRegistry` now covered by unit tests: registers components from configured provider classes (keyed `provider-component`, render returns handler result), refuses invalid contract (`RuntimeException`). Tests: `tests/Unit/ExtensionRegistryTest.php` (2 cases) passing. Full suite in container: 50 passed / 161 assertions.

@@ -1,5 +1,5 @@
 # CORE — CMS Kernel, Registry, Hooks, Installer, SDK
-Phase V0.1 · P0 · PARTIAL (CORE-AC01..AC06 verified 2026-12-26; see ../PROGRESS.md)
+Phase V0.1 · P0 · PARTIAL (CORE-AC01..AC06 and CORE-F04 registry verified 2026-12-26; see ../PROGRESS.md)
 Dependencies: -
 
 ## Scope
