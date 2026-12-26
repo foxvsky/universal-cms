@@ -22,12 +22,12 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] FIELDS-AC01: Numeric ranges filter numerically
+- [x] FIELDS-AC01: Numeric ranges filter numerically
 - [ ] FIELDS-AC02: required conditional validation tested
-- [ ] FIELDS-AC03: media fields use ID
-- [ ] FIELDS-AC04: arbitrary field keys/operators rejected
+- [x] FIELDS-AC03: media fields use ID
+- [x] FIELDS-AC04: arbitrary field keys/operators rejected
 - [ ] FIELDS-AC05: revision and localization preserve values
-- [ ] FIELDS-AC06: no private field binding
+- [x] FIELDS-AC06: no private field binding
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

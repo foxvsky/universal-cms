@@ -11,12 +11,44 @@ final class QueryEngine {
     if ($term!==null) $q->where(fn($w)=>$w->where('term_id',$term)->orWhereExists(fn($sub)=>$sub->selectRaw('1')->from('published_term_links')->whereColumn('published_term_links.published_content_id','published_contents.id')->where('term_id',$term)));
     abort_if(count($fields)>10,422);
     foreach($fields as $key=>$value){
-        if(!is_scalar($value)||strlen((string)$value)>191||!preg_match('/^[a-z][a-z0-9_]{0,63}$/D',(string)$key))abort(422);
-        abort_unless(\App\Models\FieldDefinition::where('content_type',$type)->where('key',$key)->where('is_public',true)->exists(),422);
-        $q->whereExists(fn($sub)=>$sub->selectRaw('1')->from('published_field_values')->whereColumn('published_field_values.published_content_id','published_contents.id')->where('field_key',$key)->where('value_text',(string)$value));
+        if(!is_string($key)||!preg_match('/^[a-z][a-z0-9_]{0,63}$/D',$key))abort(422);
+        $def=\App\Models\FieldDefinition::where('content_type',$type)->where('key',$key)->where('is_public',true)->first();
+        abort_unless($def,422);
+        $q->whereExists(function($sub) use ($def,$key,$value){
+            $sub->selectRaw('1')->from('published_field_values')
+                ->whereColumn('published_field_values.published_content_id','published_contents.id')
+                ->where('field_key',$key);
+            $this->applyFieldFilter($sub,$def->field_type,$value);
+        });
     }
     match($order){'name'=>$q->orderBy('title'),'price_asc'=>$q->orderBy('price'),'featured'=>$q->orderByDesc('featured')->orderByDesc('published_at'),default=>$q->orderByDesc('published_at')};
     return $q->orderByDesc('id');
+ }
+
+ private function applyFieldFilter($sub,string $fieldType,mixed $value): void {
+    if ($fieldType === 'number') {
+        if (is_array($value)) {
+            $allowed = ['min','max'];
+            $keys = array_keys($value);
+            if ($keys === [] || array_diff($keys,$allowed) !== []) abort(422);
+            if (array_key_exists('min',$value)) {
+                if (!is_numeric($value['min'])) abort(422);
+                $sub->where('value_number','>=',(float)$value['min']);
+            }
+            if (array_key_exists('max',$value)) {
+                if (!is_numeric($value['max'])) abort(422);
+                $sub->where('value_number','<=',(float)$value['max']);
+            }
+            return;
+        }
+        if (!is_numeric($value)) abort(422);
+        $sub->where('value_number','=',(float)$value);
+        return;
+    }
+
+    // Non-numeric fields: exact text match only; operators/arrays rejected.
+    if (!is_scalar($value) || strlen((string)$value) > 191) abort(422);
+    $sub->where('value_text',(string)$value);
  }
  public function related(PublishedContent $record) {
     $ids=array_slice(array_values(array_filter($record->snapshot['related_ids']??[],fn($id)=>(int)$id!==$record->content_id)),0,24);

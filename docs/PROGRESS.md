@@ -11,7 +11,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | STORAGE | V0.2 | PARTIAL | Profiles/resolver/migration/signed verified locally; cloud staging (AC02/AC03) not claimed. |
 | THUMB | V0.2 | PARTIAL | Pipeline verified; container GD lacks WebP/AVIF encoders. |
 | CONTENT | V0.3 | VERIFIED | Workflow/lifecycle verified at feature level 2026-12-26. |
-| FIELDS | V0.3 | NOT_STARTED | — |
+| FIELDS | V0.3 | PARTIAL | AC01/AC03/AC04/AC06 evidenced 2026-12-26 (FieldEngine key rejection + QueryEngine numeric range). AC02/AC05 + most F-items open. |
 | TAX | V0.3 | NOT_STARTED | — |
 | PRODUCT | V0.3 | NOT_STARTED | — |
 | BLOG | V0.3 | NOT_STARTED | — |
@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **120 passed / 482 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `6ab06e4` picker modal styling after admin review, `f02ac40` progress/prompt record, `94431b1` media picker modal UI polish, `951d6e3` progress/prompt sync, `0c7776d` media library grid thumbnails-only, `579cec0` picker thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **124 passed / 496 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `b8b6459` progress after picker styling review, `6ab06e4` picker modal styling after admin review, `f02ac40` progress/prompt record, `94431b1` media picker modal UI polish, `0c7776d` media library grid thumbnails-only, `579cec0` picker thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion. (this FIELDS slice committed separately below)
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -177,3 +177,6 @@ Blade/Alpine-only UI refinement for `resources/views/filament/forms/media-picker
 
 ## MEDIA picker modal styling follow-up after admin review (2026-12-26)
 User-reviewed/admin-side adjustment to `resources/views/filament/forms/media-picker.blade.php` (uncommitted change found in working tree) committed as-is after verification: adds fallback inline CSS (`.ucms-media-picker-*`) so the modal/trigger remain usable when app Tailwind utilities are not present in the admin context, plus small trigger/footer class tweaks. No PHP/behavior change. Tests: `php artisan test --filter="MediaPopupPicker|MediaComplete|MediaReuse"` => 16 passed (85 assertions) in container `lamp-php83`. Commit: `6ab06e4`.
+
+## FIELDS slice 1: key/operator hardening + numeric range filter (2026-12-26)
+PARTIAL (first FIELDS slice). `FieldEngine::validate()` now rejects unknown custom field keys not defined for the content type (prevents arbitrary keys leaking into stored snapshot JSON). `QueryEngine` now filters numeric public fields by `value_number` (not text) and accepts only scalar equality or explicit `min`/`max` range objects; unknown keys/operators/array operators on non-numeric fields are rejected (422). Existing public-field/key-format checks retained. This also exercises existing media-field ID validation (`exists:media,id` with `is_private=0`) as "no private field binding" evidence. Tests: `tests/Feature/FieldEngineTest.php` (4 cases) covering AC04 unknown key input rejection, AC03/AC06 media ID + private-media rejection, AC01 numeric range min/max/equality, AC04 unknown query key/operator/non-public field rejection. Full suite: 124 passed / 496 assertions in container `lamp-php83`. Ticked FIELDS-AC01, AC03, AC04, AC06 in `docs/modules/FIELDS.md`. Not done: AC02 conditional validation, AC05 revision/localization preserve values, field grouping/visibility/defaults/locale/filter-search flags, missing field types (multiselect/radio/color/richtext/relationship/repeater-group/location/gallery-file separate semantics/url-email admin), type-change migration/dry-run, admin UI.

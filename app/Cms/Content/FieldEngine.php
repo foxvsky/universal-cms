@@ -3,15 +3,27 @@ namespace App\Cms\Content;
 use App\Models\{FieldDefinition,PublishedContent};
 use Illuminate\Support\Facades\{Validator,DB};
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 final class FieldEngine {
  public function validate(string $type,array $input):array {
+    $defs = FieldDefinition::where('content_type',$type)->get()->keyBy('key');
+    $unknown = array_diff(array_keys($input), $defs->keys()->all());
+    if ($unknown !== []) {
+        throw ValidationException::withMessages(['custom_fields' => 'Trường tùy chỉnh không hợp lệ: '.implode(', ', array_values($unknown))]);
+    }
     $rules=[];
-    foreach(FieldDefinition::where('content_type',$type)->get() as $d){
+    foreach($defs as $key => $d){
         $base=$d->required?'required':'nullable';
-        $rules[$d->key]=[$base,...match($d->field_type){
-            'number'=>['numeric','between:-999999999999,999999999999'],'boolean'=>['boolean'],'date'=>['date_format:Y-m-d'],
-            'select'=>[Rule::in(array_keys($d->choices??[]))],'media'=>['integer',Rule::exists('media','id')->where('is_private',0)],
-            'textarea'=>['string','max:2000'],default=>['string','max:191'],
+        $rules[$key]=[$base,...match($d->field_type){
+            'number'=>['numeric','between:-999999999999,999999999999'],
+            'boolean'=>['boolean'],
+            'date'=>['date_format:Y-m-d'],
+            'select'=>[Rule::in(array_keys($d->choices??[]))],
+            'media'=>['integer',Rule::exists('media','id')->where('is_private',0)],
+            'textarea'=>['string','max:2000'],
+            'url'=>['string','max:500','url:http,https'],
+            'email'=>['string','max:191','email:rfc'],
+            default=>['string','max:191'],
         }];
     }
     return Validator::make($input,$rules)->validate();
