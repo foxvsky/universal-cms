@@ -2,6 +2,7 @@
 return [
     'extensions'=>[], // Trusted developer classes deployed with code; never accept PHP from database.
     'modules'=>['users'=>['name'=>'Users','dependencies'=>[],'enabled'=>true],'settings'=>['name'=>'Settings','dependencies'=>['users'],'enabled'=>true]],
+    'features'=>[],
     'media_disk' => env('CMS_MEDIA_DISK', 'local'),
     'assignable_permissions'=>['content.read','content.write','content.publish','media.read','media.write','appearance.read','appearance.write','lead.read','lead.write','settings.read','seo.read'],
     'reserved' => ['admin','api','storage','build','media','up','health','login','logout','install','livewire','filament','robots.txt','sitemap.xml','.well-known','search','forms','catalog','favicon.ico'],

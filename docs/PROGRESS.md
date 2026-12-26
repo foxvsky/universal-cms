@@ -107,3 +107,6 @@ PARTIAL. `tests/Feature/ContentTransferTest.php` (1 case) verifies export schema
 
 ## CORE-F02: version constraints for dependencies (2026-12-26)
 PARTIAL. `composer.json` declares version constraints for all runtime/dev dependencies (php ^8.3, laravel/framework ^12.0, filament/filament ^4.0, league/flysystem-aws-s3-v3 ^3.0, ezyang/htmlpurifier ^4.18, pest ^3.8, larastan ^3.0, etc.). `composer validate` passes (only cosmetic license warning). `composer.lock` resolved versions verified (e.g. filament/actions 4.17.7, ezyang/htmlpurifier 4.19.1). CORE-F02 ticked in docs/MASTER_CHECKLIST.md.
+
+## CORE-F03: feature flags (2026-12-26)
+PARTIAL. Added `App\Cms\Core\FeatureFlag::isEnabled(string $key): bool` reading from `config('cms.features')` (default: unknown key false). `config/cms.php` gains a `features` map (empty by default). Tests: `tests/Unit/FeatureFlagTest.php` (unknown key disabled, explicit on/off from config) 2 cases passing.
