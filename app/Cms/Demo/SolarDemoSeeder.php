@@ -11,6 +11,10 @@ final class SolarDemoSeeder
 {
     public const MARKER = 'solar-demo';
 
+    public function __construct(private ?string $manifestPathOverride = null)
+    {
+    }
+
     /** @return array<string,mixed> */
     public function install(bool $apply = false, bool $applyBrand = false): array
     {
@@ -53,11 +57,38 @@ final class SolarDemoSeeder
     }
 
     /** @return array<string,mixed> */
+    public function recoverManifest(): array
+    {
+        $manifestPath = $this->manifestPath();
+        if (File::exists($manifestPath)) {
+            throw new \RuntimeException('Manifest đã tồn tại.');
+        }
+        $contentIds = Content::where('slug', 'like', 'solar-%')->pluck('id')->all();
+        $termIds = Term::where('slug', 'like', 'solar-%')->pluck('id')->all();
+        $mediaIds = Media::where('name', 'like', 'Solar Demo -%')->pluck('id')->all();
+        $formIds = CmsForm::where('key', 'bao-gia-solar')->pluck('id')->all();
+        $sliderIds = Slider::where('key', 'homepage-slider')->where('name', 'like', '%Solar Demo%')->pluck('id')->all();
+        $menu = Menu::where('key', 'primary')->first();
+        $manifest = [
+            'marker' => self::MARKER,
+            'recovered_at' => now()->toIso8601String(),
+            'env' => app()->environment(),
+            'db' => (string) config('database.connections.' . config('database.default') . '.database'),
+            'ids' => ['media' => $mediaIds, 'terms' => $termIds, 'contents' => $contentIds, 'forms' => $formIds, 'sliders' => $sliderIds, 'menus' => $menu ? [$menu->id] : []],
+            'menu_backup' => null,
+            'settings_backup' => [],
+        ];
+        File::ensureDirectoryExists(dirname($manifestPath));
+        File::put($manifestPath, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return ['mode' => 'recovered', 'manifest' => $manifestPath, 'counts' => array_map(fn ($v) => is_array($v) ? count($v) : $v, $manifest['ids'])];
+    }
+
+    /** @return array<string,mixed> */
     public function cleanup(bool $apply = false): array
     {
         $manifestPath = $this->manifestPath();
         if (!File::exists($manifestPath)) {
-            throw new \RuntimeException('Không tìm thấy manifest Solar demo.');
+            throw new \RuntimeException('Không tìm thấy manifest Solar demo. Chạy recover trước.');
         }
         $manifest = json_decode(File::get($manifestPath), true);
         if (!is_array($manifest) || ($manifest['marker'] ?? '') !== self::MARKER) {
@@ -109,7 +140,7 @@ final class SolarDemoSeeder
 
     private function manifestPath(): string
     {
-        return storage_path('app/demo/solar-demo-manifest.json');
+        return $this->manifestPathOverride ?: storage_path('app/demo/solar-demo-manifest.json');
     }
 
     /** @return array<string,mixed> */

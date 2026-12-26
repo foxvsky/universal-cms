@@ -9,16 +9,17 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Storage::fake('local');
-    @unlink(storage_path('app/demo/solar-demo-manifest.json'));
+    $this->solarManifest = storage_path('app/demo/solar-demo-manifest.testing.json');
+    @unlink($this->solarManifest);
     User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'FixtureOnly_123!', 'role' => 'super_admin', 'active' => true]);
 });
 
 afterEach(function () {
-    @unlink(storage_path('app/demo/solar-demo-manifest.json'));
+    @unlink($this->solarManifest ?? storage_path('app/demo/solar-demo-manifest.testing.json'));
 });
 
 it('installs and cleans up solar demo fixture safely (AC01)', function () {
-    $svc = app(SolarDemoSeeder::class);
+    $svc = new SolarDemoSeeder($this->solarManifest);
     $result = $svc->install(true, true);
 
     expect($result['mode'])->toBe('applied');
@@ -42,7 +43,7 @@ it('installs and cleans up solar demo fixture safely (AC01)', function () {
 });
 
 it('shows only published solar demo content on public routes (AC02/AC03)', function () {
-    app(SolarDemoSeeder::class)->install(true, false);
+    (new SolarDemoSeeder($this->solarManifest))->install(true, false);
 
     $this->get('/')->assertOk()->assertSee('Sản phẩm điện mặt trời')->assertSee('Solar Demo');
 
@@ -64,7 +65,7 @@ it('shows only published solar demo content on public routes (AC02/AC03)', funct
 });
 
 it('submits solar quote form (AC03/AC04)', function () {
-    app(SolarDemoSeeder::class)->install(true, false);
+    (new SolarDemoSeeder($this->solarManifest))->install(true, false);
     $form = \App\Models\CmsForm::where('key', 'bao-gia-solar')->firstOrFail();
 
     $res = $this->post(route('cms.form.submit', $form->key), [

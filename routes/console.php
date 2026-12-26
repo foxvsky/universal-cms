@@ -145,9 +145,9 @@ Artisan::command('cms:security:check', function () {
     return $failed?1:0;
 })->purpose('Check security configuration without printing credentials');
 
-Artisan::command('cms:demo:solar {action=install} {--apply} {--dry-run} {--apply-brand} {--replace} {--force}', function (string $action) {
-    $allowed = ['install','cleanup'];
-    if(!in_array($action,$allowed,true)){ $this->error('Action phải là install hoặc cleanup'); return 1; }
+Artisan::command('cms:demo:solar {action=install} {--apply} {--dry-run} {--apply-brand} {--replace} {--force} {--recover}', function (string $action) {
+    $allowed = ['install','cleanup','recover'];
+    if(!in_array($action,$allowed,true)){ $this->error('Action phải là install, cleanup hoặc recover'); return 1; }
     if(!app()->environment(['local','testing']) && !$this->option('force')){
         $this->error('Chỉ chạy ở local/testing. Dùng --force nếu bạn hiểu rõ môi trường.');
         return 1;
@@ -158,6 +158,15 @@ Artisan::command('cms:demo:solar {action=install} {--apply} {--dry-run} {--apply
     if($action==='install' && $this->option('replace') && file_exists($manifest)){
         $svc->cleanup(true);
         $this->info('Đã cleanup manifest cũ.');
+    }
+    if($action==='recover'){
+        $result = $svc->recoverManifest();
+        $this->line(json_encode($result, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+        return 0;
+    }
+    if($action==='cleanup' && $this->option('recover') && !file_exists($manifest)){
+        $svc->recoverManifest();
+        $this->info('Đã recover manifest từ marker Solar demo.');
     }
     $result = $action==='install'
         ? $svc->install($apply, (bool)$this->option('apply-brand'))

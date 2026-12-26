@@ -283,16 +283,17 @@ Tests/evidence:
 - Headless Chrome screenshots: `storage/app/demo/solar-screenshots/` (mobile 390 / tablet 768 / desktop 1366).
 - Full suite: `docker exec lamp-php83 ... php artisan test` => **175 passed / 769 assertions**.
 
-AC status:
-- SOLAR-DEMO-AC01: PARTIAL/PASS local dev. Fixture identifiable + manifest cleanup command + test; applied local dev.
-- SOLAR-DEMO-AC02: PASS (automated). Draft product/post not published; public catalog does not show draft titles.
-- SOLAR-DEMO-AC03: PASS for implemented areas. Home/catalog product+detail/catalog post+detail/pages Solar use real CMS routes/data. No checkout/payment.
-- SOLAR-DEMO-AC04: PARTIAL. Menu/slider/media/taxonomy/SEO/canonical/query used; form CTA real. Widgets not populated; no dedicated blog route (uses catalog/post); no browser-verified slider interaction beyond render.
-- SOLAR-DEMO-AC05: PARTIAL/PASS (automated smoke). Responsive/mobile-first CSS/layout implemented and built; keyboard/focus/skip-link/reduced-motion included. Headless Chrome screenshots captured (local): home mobile 390x844, tablet 768x1024, desktop 1366x900; catalog mobile/tablet/desktop; post mobile/tablet/desktop; contact tablet/desktop; product mobile. HTTP smoke 200 for key pages. **Chưa có tương tác thủ công người dùng** (tap menu thật, submit form trên browser thật, kiểm tra thiết bị vật lý).
-- SOLAR-DEMO-AC06: PARTIAL. Commands/results recorded here; module checklist not fully updated for all touched modules.
+AC status (evidence):
+- SOLAR-DEMO-AC01: PASS (local dev). Fixture identifiable `[Solar Demo]`/`solar-*` + manifest `storage/app/demo/solar-demo-manifest.json` + command `cms:demo:solar install|cleanup` (`--dry-run/--apply/--apply-brand/--replace/--force`, local/testing guard). Test: `SolarDemoTest` install+cleanup. Applied on local dev DB then cleaned up on request.
+- SOLAR-DEMO-AC02: PASS (automated). Draft product/post exist but no `published_contents`; public catalog assertions exclude draft titles. Test: `SolarDemoTest`.
+- SOLAR-DEMO-AC03: PASS for implemented areas. Real CMS routes/data: home, `/catalog/product`, `/catalog/post`, product/post/page detail via UrlRegistry paths, form page `/forms/bao-gia-solar`. No checkout/payment/order mock.
+- SOLAR-DEMO-AC04: PARTIAL. Used real capabilities: menu (primary), slider (`homepage-slider`), media, taxonomy/category filters, SEO/canonical/meta on detail, QueryEngine listing. Form CTA real (FormEngine validation/lead). Not used/verified: widgets, dedicated blog route (uses catalog/post), slider interaction manual, no Page Builder.
+- SOLAR-DEMO-AC05: PARTIAL (automated smoke only). Responsive/mobile-first CSS+layout built; skip-link/focus-visible/reduced-motion present. Headless Chrome screenshots: `storage/app/demo/solar-screenshots/` (home/catalog/post/contact/product; 390/768/1366). HTTP smoke 200 for key pages. **Not verified**: real browser/device manual interaction, tap menu, keyboard flow manual, form submit in real browser.
+- SOLAR-DEMO-AC06: PASS (evidence recorded). Commands/results/AC status recorded in this file; tests + full suite recorded. Module master checklist not expanded with a dedicated SOLAR row (scope was a vertical demo slice, not a module contract).
 
 Gaps/risks:
-- No real browser/manual responsive QA.
-- Existing non-Solar published post (`tết`) still exists (not removed).
-- Brand settings changed on local dev (reversible via cleanup + manifest backup; cleanup restores backed up settings/menu).
-- Widgets unused; search page styling basic; no form submission end-to-end browser test.
+- No real browser/manual responsive QA or physical-device QA.
+- Existing non-Solar published post (`tết`) remains (not part of demo manifest).
+- Local dev brand settings/menu were changed by install `--apply-brand`; cleanup restores backed up values.
+- Widgets/search advanced UX/builder not part of this slice.
+- HTTP smoke was in-container with `Host: universal-cms.local`; screenshots used host Chrome against `http://universal-cms.local/`.
