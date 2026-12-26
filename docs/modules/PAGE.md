@@ -24,7 +24,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] PAGE-AC02: parent cycle blocked
 - [x] PAGE-AC03: one homepage per locale
 - [x] PAGE-AC04: unpublishing home requires safe fallback or replacement
-- [ ] PAGE-AC05: root route unique
+- [x] PAGE-AC05: root route unique
 - [ ] PAGE-AC06: full-width/sidebar verified when layout implemented
 
 ## Test / evidence

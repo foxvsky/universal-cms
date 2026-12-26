@@ -146,3 +146,27 @@ it('shows homepage locale on page list', function () {
         ->assertSee('Homepage')
         ->assertSee('vi');
 });
+
+it('keeps root page route unique per locale and handles conflicts (AC05)', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+
+    $vi = $svc->saveDraft($actor, 'page', ['title' => 'About VI', 'slug' => 'about', 'layout' => 'boxed', 'body' => '<p>vi</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $vi);
+    $pathVi = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($vi->id);
+    expect($pathVi)->toBe('/about');
+
+    // Same-locale conflict is rejected.
+    $vi2 = $svc->saveDraft($actor, 'page', ['title' => 'About VI 2', 'slug' => 'about', 'layout' => 'boxed', 'body' => '<p>vi2</p>', 'locale' => 'vi']);
+    expect(fn () => $svc->publish($actor, $vi2))->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    // Same slug in another locale gets locale-prefixed path and is allowed.
+    $en = $svc->saveDraft($actor, 'page', ['title' => 'About EN', 'slug' => 'about', 'layout' => 'boxed', 'body' => '<p>en</p>', 'locale' => 'en']);
+    $svc->publish($actor, $en);
+    $pathEn = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($en->id);
+    expect($pathEn)->toBe('/en/about');
+
+    // English page cannot claim a non-/en root path.
+    $bad = $svc->saveDraft($actor, 'page', ['title' => 'Bad EN', 'slug' => 'bad', 'layout' => 'boxed', 'body' => '<p>x</p>', 'locale' => 'en', 'custom_path' => '/about-us']);
+    expect(fn () => $svc->publish($actor, $bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
