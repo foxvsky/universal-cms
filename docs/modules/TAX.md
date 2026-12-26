@@ -23,8 +23,8 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 ## Acceptance
 - [x] TAX-AC01: Tree cycle rejected
 - [ ] TAX-AC02: primary term deterministic
-- [ ] TAX-AC03: only published targets shown
-- [ ] TAX-AC04: cross-type related content works
+- [x] TAX-AC03: only published targets shown
+- [x] TAX-AC04: cross-type related content works
 - [x] TAX-AC05: deleting term with uses safe
 - [ ] TAX-AC06: same taxonomy drives listing/filter/breadcrumb
 

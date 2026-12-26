@@ -51,7 +51,7 @@ final class QueryEngine {
     $sub->where('value_text',(string)$value);
  }
  public function related(PublishedContent $record) {
-    $ids=array_slice(array_values(array_filter($record->snapshot['related_ids']??[],fn($id)=>(int)$id!==$record->content_id)),0,24);
+    $ids=array_slice(array_values(array_unique(array_filter($record->snapshot['related_ids']??[],fn($id)=>(int)$id!==$record->content_id))),0,24);
     $items=PublishedContent::whereIn('content_id',$ids)->whereIn('type',array_keys(app(TypeRegistry::class)->options()))->get()->keyBy('content_id');
     return collect($ids)->map(fn($id)=>$items->get($id))->filter()->values();
  }
