@@ -106,3 +106,35 @@ it('renders TOC with unique anchors on public post page (AC03)', function () {
         ->and($html)->toContain('id="gioi-thieu-2"')
         ->and($html)->toContain('id="chi-tiet"');
 });
+
+it('renders canonical/meta/OG and Article schema for published post (AC01)', function () {
+    config()->set('app.url', 'https://example.test');
+    \Illuminate\Support\Facades\URL::forceRootUrl('https://example.test');
+    $actor = blogActor();
+    $svc = app(ContentService::class);
+
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'Bai viet SEO',
+        'slug' => 'bai-viet-seo',
+        'layout' => 'boxed',
+        'excerpt' => 'Mo ta bai viet',
+        'body' => '<p>Noi dung</p>',
+    ]);
+    $svc->publish($actor, $post);
+
+    $path = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($post->id);
+    $html = (string) $this->get($path)->assertOk()->getContent();
+
+    expect($html)->toContain('<link rel="canonical" href="https://example.test'.$path.'">')
+        ->and($html)->toContain('<meta name="description" content="Mo ta bai viet"')
+        ->and($html)->toContain('<meta property="og:title" content="Bai viet SEO"')
+        ->and($html)->toContain('<meta property="og:description" content="Mo ta bai viet"');
+
+    preg_match('/<script type="application\\/ld\\+json">(.*?)<\\/script>/s', $html, $m);
+    $json = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
+    expect($json['@type'] ?? null)->toBe('Article')
+        ->and($json['headline'] ?? null)->toBe('Bai viet SEO')
+        ->and($json['url'] ?? null)->toBe('https://example.test'.$path)
+        ->and($json['description'] ?? null)->toBe('Mo ta bai viet')
+        ->and($json['datePublished'] ?? null)->not->toBeEmpty();
+});

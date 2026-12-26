@@ -19,7 +19,7 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] BLOG-AC01: Published article includes canonical/meta/Article schema at phase 0.4
+- [x] BLOG-AC01: Published article includes canonical/meta/Article schema at phase 0.4
 - [x] BLOG-AC02: draft not indexed
 - [x] BLOG-AC03: TOC IDs unique
 - [x] BLOG-AC04: related items exclude hidden content
