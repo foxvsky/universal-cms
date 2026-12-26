@@ -133,3 +133,16 @@ it('shows set-homepage action on page edit screen', function () {
         ->assertOk()
         ->assertSee('Đặt làm homepage');
 });
+
+it('shows homepage locale on page list', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Home List', 'slug' => 'home-list', 'layout' => 'boxed', 'body' => '<p>x</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $page);
+    $svc->setHomepage($actor, $page->fresh(), 'vi');
+
+    $this->actingAs($actor)->get('/admin/pages')
+        ->assertOk()
+        ->assertSee('Homepage')
+        ->assertSee('vi');
+});
