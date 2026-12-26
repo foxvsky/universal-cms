@@ -13,7 +13,7 @@ final class FieldEngine {
     }
     $rules=[];
     foreach($defs as $key => $d){
-        $base=$d->required?'required':'nullable';
+        $base = ($d->required || $this->isConditionallyRequired($d, $input, $defs)) ? 'required' : 'nullable';
         $rules[$key]=[$base,...match($d->field_type){
             'number'=>['numeric','between:-999999999999,999999999999'],
             'boolean'=>['boolean'],
@@ -27,6 +27,32 @@ final class FieldEngine {
         }];
     }
     return Validator::make($input,$rules)->validate();
+ }
+
+ private function isConditionallyRequired(FieldDefinition $def, array $input, $defs): bool
+ {
+    $conditions = $def->conditions ?? [];
+    $rule = $conditions['required_when'] ?? null;
+    if (!is_array($rule)) return false;
+
+    $field = $rule['field'] ?? null;
+    $operator = $rule['operator'] ?? 'equals';
+    if (!is_string($field) || $field === '' || !is_string($operator)) return false;
+    // Condition can only reference a known field definition for the same type.
+    if (!$defs->has($field)) return false;
+
+    $actual = $input[$field] ?? null;
+    $expected = $rule['value'] ?? null;
+
+    return match ($operator) {
+        'equals' => $actual == $expected,
+        'not_equals' => $actual != $expected,
+        'in' => is_array($expected) && in_array($actual, $expected, false),
+        'not_in' => is_array($expected) && !in_array($actual, $expected, false),
+        'filled' => $actual !== null && $actual !== '',
+        'empty' => $actual === null || $actual === '',
+        default => false, // unknown operator => fail closed (do not force-require)
+    };
  }
  public function publicValues(string $type,array $values):array {
     $keys=FieldDefinition::where('content_type',$type)->where('is_public',true)->pluck('key')->all();

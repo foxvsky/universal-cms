@@ -23,7 +23,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 
 ## Acceptance
 - [x] FIELDS-AC01: Numeric ranges filter numerically
-- [ ] FIELDS-AC02: required conditional validation tested
+- [x] FIELDS-AC02: required conditional validation tested
 - [x] FIELDS-AC03: media fields use ID
 - [x] FIELDS-AC04: arbitrary field keys/operators rejected
 - [x] FIELDS-AC05: revision and localization preserve values

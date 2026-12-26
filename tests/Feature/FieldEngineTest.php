@@ -159,3 +159,35 @@ it('preserves custom field values across revisions, restore, and locale siblings
     expect($enSnapshot['custom_fields'])->toMatchArray(['weight' => 99, 'color' => 'green'])
         ->and($viAfterEn['custom_fields'])->toMatchArray(['weight' => 10, 'color' => 'red']);
 });
+
+it('enforces required conditional validation (AC02)', function () {
+    $actor = fieldActor();
+    $svc = app(ContentService::class);
+
+    makeField('page', 'mode', 'select', ['choices' => ['simple' => 'Simple', 'advanced' => 'Advanced']]);
+    makeField('page', 'details', 'text', [
+        'required' => false,
+        'conditions' => ['required_when' => ['field' => 'mode', 'operator' => 'equals', 'value' => 'advanced']],
+    ]);
+
+    // Condition not met => details may be omitted.
+    $ok = $svc->saveDraft($actor, 'page', [
+        'title' => 'Simple', 'slug' => 'simple', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'custom_fields' => ['mode' => 'simple'],
+    ]);
+    expect($ok)->not->toBeNull();
+
+    // Condition met => details required.
+    expect(fn () => $svc->saveDraft($actor, 'page', [
+        'title' => 'Advanced missing', 'slug' => 'advanced-missing', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'custom_fields' => ['mode' => 'advanced'],
+    ]))->toThrow(ValidationException::class);
+
+    // Condition met + details provided => accepted.
+    $ok2 = $svc->saveDraft($actor, 'page', [
+        'title' => 'Advanced ok', 'slug' => 'advanced-ok', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'custom_fields' => ['mode' => 'advanced', 'details' => 'filled'],
+    ]);
+    $snapshot = $ok2->revisions()->latest('id')->value('snapshot');
+    expect($snapshot['custom_fields'])->toMatchArray(['mode' => 'advanced', 'details' => 'filled']);
+});
