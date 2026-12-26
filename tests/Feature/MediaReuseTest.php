@@ -64,5 +64,6 @@ it('picker labels include an escaped thumbnail', function () {
         ->and((string) $label)->not->toContain('<script>alert(1)</script>')
         ->and((string) $label)->toContain('&lt;script&gt;');
     $field = Fields::media('featured_media_id', 'Ảnh đại diện');
-    expect($field->isHtmlAllowed())->toBeTrue();
+    expect($field)->toBeInstanceOf(\App\Filament\Forms\Components\MediaPickerField::class)
+        ->and($field->isMultiple())->toBeFalse();
 });

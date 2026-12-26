@@ -12,30 +12,10 @@ final class Fields {
     $text=$m->name.($m->folder?' — '.$m->folder->name:'');
     return new \Illuminate\Support\HtmlString($img.e($text));
  }
- public static function media(string $name,string $label,bool $multiple=false):Select {
-    $labelFor=fn($m)=>$m?self::pickerLabel($m):'';
-    $select=Select::make($name)->label($label)->searchable()->allowHtml()
-        ->getSearchResultsUsing(function(string $search)use($labelFor){
-            $user=auth()->user();if(!$user||!$user->allows('media.read'))return [];
-            $folderId=request()->integer('media_folder_id')?:null;
-            return app(\App\Cms\Media\MediaManager::class)->searchForPicker($user,$search,$folderId)
-                ->mapWithKeys(fn($m)=>[$m->id=>$labelFor($m)])->all();
-        })
-        ->getOptionLabelUsing(function($value)use($labelFor){
-            $user=auth()->user();if(!$user)return '';
-            $m=Media::with('folder')->find($value);return ($m&&(!$m->is_private||(int)$m->owner_id===(int)$user->id||$user->role==='super_admin'))?$labelFor($m):'';
-        });
-    if($multiple)$select->multiple();
-    if(auth()->user()?->allows('media.write'))$select->createOptionForm([
-        TextInput::make('alt')->label('Alt text')->maxLength(250),TextInput::make('caption')->label('Chú thích')->maxLength(500),
-        Select::make('folder_id')->label('Thư mục')->options(fn()=>\App\Models\MediaFolder::orderBy('name')->pluck('name','id')->toArray())->searchable(),
-        FileUpload::make('upload')->label('Upload ảnh')->storeFileNamesIn('original_names')->disk('local')->directory(fn()=> 'staged/'.auth()->id())->visibility('private')->acceptedFileTypes(['image/jpeg','image/png','image/webp'])->maxSize(20480)->multiple()->maxFiles(10)->required(),
-    ])->createOptionUsing(function(array $data)use($multiple){
-        $uploads=is_array($data['upload']??null)?$data['upload']:array_filter([(string)($data['upload']??'')]);
-        $out=app(\App\Cms\Media\MediaManager::class)->ingestMany(auth()->user(),$uploads,isset($data['folder_id'])&&$data['folder_id']!==''?(int)$data['folder_id']:null,false,$data['alt']??null,is_array($data['original_names']??null)?$data['original_names']:[]);
-        return $multiple?($out['created']?:null):($out['created'][0]??null);
-    });
-    return $select;
+ public static function media(string $name,string $label,bool $multiple=false):\App\Filament\Forms\Components\MediaPickerField {
+    $field=\App\Filament\Forms\Components\MediaPickerField::make($name)->label($label);
+    if($multiple)$field->multiple();
+    return $field;
  }
  public static function dynamic(string $type):array {
     return FieldDefinition::where('content_type',$type)->orderBy('sort')->limit(100)->get()->map(function($d){

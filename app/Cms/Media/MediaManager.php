@@ -200,6 +200,21 @@ final class MediaManager
         return $user->role === 'super_admin' || $folder->owner_id === null || (int)$folder->owner_id === (int)$user->id;
     }
 
+    /** Paginated picker search (popup grid). */
+    public function searchForPickerPaginated(User $user, ?string $search = null, ?int $folderId = null, int $page = 1, int $perPage = 24): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        abort_unless($user->allows('media.read'), 403);
+        $perPage = max(1, min($perPage, 48));
+        $query = Media::query()->whereNull('deleted_at')
+            ->where(fn($q) => $q->where('is_private', false)->orWhere('owner_id', $user->id));
+        if ($folderId !== null) $query->where('folder_id', $folderId);
+        if ($search !== null && trim($search) !== '') {
+            $like = '%'.addcslashes(mb_substr(trim($search), 0, 100), '%_\\').'%';
+            $query->where(fn($q) => $q->where('name', 'like', $like)->orWhere('title', 'like', $like)->orWhere('caption', 'like', $like));
+        }
+        return $query->with('folder')->orderBy('name')->orderBy('id')->paginate($perPage, ['*'], 'page', max(1, $page));
+    }
+
     /** Search media for editor pickers: public media plus the actor's own, optionally scoped to a folder. */
     public function searchForPicker(User $user, ?string $search = null, ?int $folderId = null, int $limit = 50): \Illuminate\Support\Collection
     {

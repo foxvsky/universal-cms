@@ -17,7 +17,7 @@ Dependencies: CORE,ADMIN,SET
 - trash then purge after grace
 
 ## Admin / UI
-Build a visual media library with thumbnail grid/list views, folder creation/navigation, search/filter, and clear empty/loading/error states. Support selecting one or multiple existing items, and opening the same picker from editor fields/nodes. Upload one or many files without requiring a user-defined filename; generate safe storage keys and use the original filename only as editable metadata. Allow importing media from a URL only through an explicit authorized flow with SSRF protections, strict scheme/host/IP validation, redirect revalidation, timeouts, and byte limits; never fetch arbitrary URLs unchecked. Show per-file progress and errors for batch uploads/imports. Keep Vietnamese labels, audit sensitive actions, and hide unavailable capabilities.
+Build a visual media library with thumbnail grid/list views, folder creation/navigation, search/filter, and clear empty/loading/error states. The editor media picker must open as a popup/modal, show a browsable grid of image thumbnails with useful metadata, support search and folder navigation, visibly mark selected items, and provide explicit confirm/cancel actions. Respect single versus multiple selection configured by the field and return stable media IDs to the editor. Support selecting existing items and uploading from within the popup where authorized. Upload one or many files without requiring a user-defined filename; generate safe storage keys and use the original filename only as editable metadata. Allow importing media from a URL only through an explicit authorized flow with SSRF protections, strict scheme/host/IP validation, redirect revalidation, timeouts, and byte limits; never fetch arbitrary URLs unchecked. Show per-file progress and errors for batch uploads/imports. Keep Vietnamese labels, audit sensitive actions, and hide unavailable capabilities.
 
 ## Data / interfaces
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
@@ -39,6 +39,9 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] MEDIA-AC14: thumbnail grid and picker authorize every item/variant, paginate results, and show a safe fallback when a thumbnail is pending or unavailable
 - [x] MEDIA-AC15: editor picker integration is verified in the actual supported Filament editor flow, including single/multiple selection persistence and private-media authorization
 - [x] MEDIA-AC16: folder operations enforce actor authorization, parent ownership/visibility, cycle/depth constraints, and safe behavior when moving or deleting non-empty folders
+- [ ] MEDIA-AC17: editor picker opens a popup/modal with a visual thumbnail grid, folder navigation, search, visible selection state, and explicit confirm/cancel
+- [ ] MEDIA-AC18: popup enforces single/multiple mode from the invoking field and returns only authorized stable media IDs to the editor
+- [ ] MEDIA-AC19: popup behavior is keyboard accessible, responsive, and preserves editor state when opened, cancelled, or confirmed
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.
