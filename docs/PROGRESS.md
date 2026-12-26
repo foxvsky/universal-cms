@@ -35,16 +35,16 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | OPS | V0.9 | NOT_STARTED | — |
 | RELEASE | V1.0 | NOT_STARTED | — |
 
-## Current status checkpoint (2026-12-26)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **62 passed / 231 assertions** (`php artisan test` in container). Latest commits: `23ccb4b` sidebar icon-conflict fix, `30b7ffa` MENU-F10/F11 sidebar groups+icons, `55b57e4` menu schema baseline, `478581e` CORE-F07 `cms:make`, `ba99eea` CORE-F08 contract tests, `e7513b8` CORE-F05 outbox, `30b2a82` CORE-F03 feature flags, `ecec742` CORE-F02, `46254fd` SET-F10/AC04, `d0dd710` CORE-F04, `c3ca956` CORE-AC05 (+ADMIN-F09 bundled), `d79d177` SET-AC03, `ecceb4c` SET-AC02, `9ff90a3` ADMIN-F05, `9e22657` CORE-AC03.
+## Current status checkpoint (2026-12-26, updated)
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **120 passed / 482 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `0c7776d` media library grid thumbnails-only, `579cec0` picker thumbnails-only, `6eb7256` MEDIA-F19/AC17-AC19 docs tick, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
-Done this round: CORE-F02..F08 (feature flags, outbox `cms_outbox`+`cms:outbox:work`, `cms:make` scaffolding, plugin contract tests), ADMIN-F05 email reset, ADMIN-F09 login history, SET-AC02 reset, SET-AC03 versioned update (409), content transfer test, menu schema, Filament sidebar reorganization (5 groups in order: Nội dung, Thư viện, Giao diện, Marketing, Hệ thống; per-item heroicons — group icons intentionally absent because Filament 4 throws when group and item icons coexist).
+Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
-Open: CORE-F09 release compatibility; ADMIN F01,F02,F04,F06,F07,F08,F10,F11,F12; SET F01-F09,F11; MENU resolver/render + AC09 (needs ADR before coding); all V0.2+ modules (MEDIA/STORAGE/THUMB/CONTENT/... NOT_STARTED at acceptance level, starter source exists per checkpoints below). Production gates still open (HTTPS, mandatory MFA, CSP enforce, WebP/GD, dedicated DB user, operator login smoke).
+Open: CORE-F09 release compatibility; ADMIN F01,F02,F04,F06,F07,F08,F10,F11,F12; SET F01-F09,F11; MENU resolver/render + AC09 (needs ADR before coding); STORAGE AC02/AC03 cloud staging evidence; THUMB WebP/AVIF encoder evidence (container GD limitation); MEDIA real-browser paste/drag-drop smoke (script/endpoint covered by automated tests only); all V0.4+ modules NOT_STARTED. Production gates still open (HTTPS, mandatory MFA, CSP enforce, WebP/GD, dedicated DB user, operator login smoke).
 
-Spec note: uncommitted MEDIA spec additions (MEDIA-AC08..AC11, MEDIA-F10..F13 visual library/upload/URL-import/picker) duplicate existing IDs MEDIA-F10..F12 (trash/usage/private) in MASTER_CHECKLIST — renumber before implementing MEDIA.
+Spec note (resolved): MEDIA IDs were renumbered earlier (old trash/usage/private/quota/video moved to F14-F18) so AC/F numbering is consistent now.
 
-Next suggested: CORE-F09 release compatibility, then ADMIN-F07 sessions or SET-F01..F09 settings groups; MENU resolver only after ADR.
+Next suggested: real browser smoke for MEDIA picker paste/drag-drop/modal UX in `/admin`; then CORE-F09 release compatibility or next V0.2/V0.3 module per roadmap (STORAGE cloud evidence when credentials exist; otherwise FIELDS/TAX/PRODUCT/BLOG/PAGE planning with spec review).
 
 ## Status vocabulary
 NOT_STARTED; IN_PROGRESS; PARTIAL (implemented but not proven); BLOCKED; VERIFIED (acceptance evidence exists); DEFERRED (explicitly out of release scope).

@@ -1,5 +1,5 @@
 # MEDIA — Media Library, Upload, Picker
-Phase V0.2 · P0 · VERIFIED (all MEDIA F-items and AC01-AC16 ticked 2026-12-26; paste interaction itself not browser-tested - see ../PROGRESS.md)
+Phase V0.2 · P0 · VERIFIED (all MEDIA F01-F19 and AC01-AC19 ticked 2026-12-26; picker + library grid previews are thumbnail-only, originals never loaded in admin selection/library UI - see ../PROGRESS.md)
 Dependencies: CORE,ADMIN,SET
 
 ## Scope
