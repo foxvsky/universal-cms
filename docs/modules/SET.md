@@ -35,7 +35,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] SET-AC01: Invalid type rejected
 - [x] SET-AC02: reset uses default
 - [x] SET-AC03: concurrent update 409
-- [ ] SET-AC04: sensitive value never in export/API/log
+- [x] SET-AC04: sensitive value never in export/API/log
 - [x] SET-AC05: cached setting updates
 - [x] SET-AC06: DB/APP_KEY cannot edit from Admin
 

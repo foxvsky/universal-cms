@@ -44,7 +44,7 @@ Acceptance: [module spec](modules/ADMIN.md)
 - [ ] SET-F07 cache/queue
 - [ ] SET-F08 integrations
 - [ ] SET-F09 modules
-- [ ] SET-F10 safe import/export
+- [x] SET-F10 safe import/export
 - [ ] SET-F11 revisions
 
 Acceptance: [module spec](modules/SET.md)

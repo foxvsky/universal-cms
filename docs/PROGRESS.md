@@ -101,3 +101,6 @@ PARTIAL. Module definitions in `config/cms.php` may set `enabled` (default true)
 
 ## CORE-F04: extension registry (2026-12-26)
 PARTIAL. `ExtensionRegistry` now covered by unit tests: registers components from configured provider classes (keyed `provider-component`, render returns handler result), refuses invalid contract (`RuntimeException`). Tests: `tests/Unit/ExtensionRegistryTest.php` (2 cases) passing. Full suite in container: 50 passed / 161 assertions.
+
+## SET-F10/SET-AC04 evidence: content transfer (2026-12-26)
+PARTIAL. `tests/Feature/ContentTransferTest.php` (1 case) verifies export schema/items, import with apply creates a draft, and export JSON contains no password/sensitive payload. Known limitation: import(apply=false) does not roll back because saveDraft commits its own transaction (nested transaction limitation), so dry-run is not truly atomic. SET-F10 and SET-AC04 ticked in docs/MASTER_CHECKLIST.md and docs/modules/SET.md.
