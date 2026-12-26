@@ -106,3 +106,36 @@ it('validates decimal price and sale rules (AC02)', function () {
         'price' => -1,
     ]))->toThrow(ValidationException::class);
 });
+
+it('uses canonical links for product and related posts (AC05)', function () {
+    $actor = productActor();
+    $svc = app(ContentService::class);
+
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'Related Post', 'slug' => 'related-post', 'layout' => 'boxed', 'body' => '<p>post</p>',
+    ]);
+    $svc->publish($actor, $post);
+
+    $product = $svc->saveDraft($actor, 'product', [
+        'title' => 'Canon Product', 'slug' => 'canon-product', 'layout' => 'boxed', 'body' => '<p>prod</p>',
+        'price' => 1000, 'related_ids' => [$post->id],
+    ]);
+    $svc->publish($actor, $product);
+
+    $productPath = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($product->id);
+    expect($productPath)->toBe('/san-pham/canon-product');
+    $html1 = (string) $this->get($productPath)->assertOk()->getContent();
+    expect($html1)->toContain('<link rel="canonical" href="')
+        ->and($html1)->toContain('/san-pham/canon-product')
+        ->and($html1)->toContain('href="/tin-tuc/related-post"');
+
+    // Rename related post slug; product page should show new canonical link.
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'Related Post', 'slug' => 'related-post-moi', 'layout' => 'boxed', 'body' => '<p>post</p>',
+    ], $post->fresh(), $post->fresh()->lock_version);
+    $svc->publish($actor, $post->fresh());
+
+    $html2 = (string) $this->get($productPath)->assertOk()->getContent();
+    expect($html2)->toContain('href="/tin-tuc/related-post-moi"')
+        ->and($html2)->not->toContain('href="/tin-tuc/related-post"');
+});

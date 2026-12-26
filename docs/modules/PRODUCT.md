@@ -24,7 +24,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] PRODUCT-AC02: price decimal and sale validation
 - [x] PRODUCT-AC03: draft not listed
 - [x] PRODUCT-AC04: gallery order maintained
-- [ ] PRODUCT-AC05: product/related post links follow canonical
+- [x] PRODUCT-AC05: product/related post links follow canonical
 - [ ] PRODUCT-AC06: categories/tags indexable as configured
 
 ## Test / evidence
