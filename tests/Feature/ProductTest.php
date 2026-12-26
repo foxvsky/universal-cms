@@ -73,3 +73,36 @@ it('maintains gallery order (AC04)', function () {
     $pub = PublishedContent::where('content_id', $fresh->id)->firstOrFail();
     expect($pub->snapshot['gallery'] ?? [])->toBe([$m3->id, $m1->id, $m2->id]);
 });
+
+it('validates decimal price and sale rules (AC02)', function () {
+    $actor = productActor();
+    $svc = app(ContentService::class);
+
+    // valid decimal + valid sale
+    $ok = $svc->saveDraft($actor, 'product', [
+        'title' => 'Sale OK', 'slug' => 'sale-ok', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'price' => 123456.7890, 'sale_price' => 100000.0000, 'currency' => 'VND',
+    ]);
+    $detail = $ok->product()->firstOrFail();
+    expect((string) $detail->price)->toBe('123456.7890')
+        ->and((string) $detail->sale_price)->toBe('100000.0000')
+        ->and($detail->currency)->toBe('VND');
+
+    // sale greater than price rejected
+    expect(fn () => $svc->saveDraft($actor, 'product', [
+        'title' => 'Bad Sale', 'slug' => 'bad-sale', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'price' => 100, 'sale_price' => 200,
+    ]))->toThrow(ValidationException::class);
+
+    // sale without price rejected
+    expect(fn () => $svc->saveDraft($actor, 'product', [
+        'title' => 'No Price', 'slug' => 'no-price', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'sale_price' => 50,
+    ]))->toThrow(ValidationException::class);
+
+    // negative price rejected
+    expect(fn () => $svc->saveDraft($actor, 'product', [
+        'title' => 'Neg', 'slug' => 'neg', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'price' => -1,
+    ]))->toThrow(ValidationException::class);
+});

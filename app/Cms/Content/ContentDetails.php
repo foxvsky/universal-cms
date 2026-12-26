@@ -10,7 +10,7 @@ use Illuminate\Support\Arr;
 final class ContentDetails
 {
     public const FIELDS = ['excerpt', 'body', 'layout', 'custom_fields', 'blocks',
-        'template_key', 'hero_media_id', 'hero_mobile_media_id', 'sku', 'price'];
+        'template_key', 'hero_media_id', 'hero_mobile_media_id', 'sku', 'price', 'sale_price', 'currency'];
 
     public function relation(Content $content): HasOne
     {

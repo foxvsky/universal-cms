@@ -21,7 +21,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 
 ## Acceptance
 - [x] PRODUCT-AC01: SKU collision race rejected
-- [ ] PRODUCT-AC02: price decimal and sale validation
+- [x] PRODUCT-AC02: price decimal and sale validation
 - [x] PRODUCT-AC03: draft not listed
 - [x] PRODUCT-AC04: gallery order maintained
 - [ ] PRODUCT-AC05: product/related post links follow canonical

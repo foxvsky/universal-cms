@@ -26,6 +26,8 @@ abstract class ContentBaseResource extends Resource {
             Select::make('term_id')->label('Danh mục / Tag')->options(fn()=>Term::orderBy('name')->pluck('name','id'))->searchable(),
             TextInput::make('sku')->label('SKU')->maxLength(100)->visible(static::contentType()==='product'),
             TextInput::make('price')->label('Giá')->numeric()->minValue(0)->visible(static::contentType()==='product'),
+            TextInput::make('sale_price')->label('Giá khuyến mãi')->numeric()->minValue(0)->visible(static::contentType()==='product'),
+            Select::make('currency')->label('Tiền tệ')->options(['VND'=>'VND','USD'=>'USD'])->default('VND')->visible(static::contentType()==='product'),
             Select::make('term_ids')->label('Danh mục / tags bổ sung')->multiple()->options(fn()=>Term::pluck('name','id'))->searchable(),
             Toggle::make('featured')->label('Nổi bật')->default(false),
             Select::make('related_ids')->label('Nội dung liên quan')->multiple()->searchable()->options(fn()=>Content::orderBy('title')->limit(500)->pluck('title','id')),

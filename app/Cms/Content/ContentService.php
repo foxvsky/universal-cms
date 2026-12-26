@@ -15,13 +15,23 @@ final class ContentService {
         $this->authorize($actor,'content.write');
         abort_unless(app(TypeRegistry::class)->exists($type),404);
         $data['slug']=Str::slug(($data['slug']??'') ?: ($data['title']??''));
-        if ($type!=='product') {unset($data['sku'],$data['price']);}
+        if ($type!=='product') {unset($data['sku'],$data['price'],$data['sale_price'],$data['currency']);}
         $v=Validator::make($data,[
             'title'=>'required|string|max:250','slug'=>'required|string|max:180','custom_path'=>'nullable|string|max:240','excerpt'=>'nullable|string|max:1000',
             'body'=>'nullable|string|max:500000','featured_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'gallery'=>'nullable|array|max:30','gallery.*'=>['integer','distinct',Rule::exists('media','id')->where('is_private',0)],
-            'hero_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'hero_mobile_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'related_ids'=>'nullable|array|max:24','related_ids.*'=>'integer|distinct|exists:contents,id','term_id'=>'nullable|exists:terms,id','sku'=>['nullable','string','max:100',Rule::unique('products','sku')->ignore($record?->id,'content_id')],'price'=>'nullable|numeric|min:0|max:999999999999999',
+            'hero_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'hero_mobile_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'related_ids'=>'nullable|array|max:24','related_ids.*'=>'integer|distinct|exists:contents,id','term_id'=>'nullable|exists:terms,id','sku'=>['nullable','string','max:100',Rule::unique('products','sku')->ignore($record?->id,'content_id')],'price'=>'nullable|numeric|min:0|max:999999999999999','sale_price'=>'nullable|numeric|min:0|max:999999999999999','currency'=>['nullable','string','size:3','regex:/^[A-Z]{3}$/'],
             'custom_fields'=>'nullable|array|max:100','blocks'=>'nullable|array|max:40','term_ids'=>'nullable|array|max:30','term_ids.*'=>'integer|distinct|exists:terms,id','locale'=>['nullable',Rule::in(['vi','en'])],'translation_group'=>'nullable|uuid','template_key'=>'nullable|exists:cms_templates,key','featured'=>'nullable|boolean','layout'=>['required',Rule::in(array_keys(config('cms.layouts')))],'seo_title'=>'nullable|string|max:250','seo_description'=>'nullable|string|max:1000','noindex'=>'nullable|boolean',
-        ])->validate();
+        ])->after(function($validator) use ($type){
+            if ($type !== 'product') return;
+            $price = $validator->getData()['price'] ?? null;
+            $sale = $validator->getData()['sale_price'] ?? null;
+            if ($sale !== null && $price !== null && (float)$sale > (float)$price) {
+                $validator->errors()->add('sale_price', 'Giá khuyến mãi không được lớn hơn giá gốc.');
+            }
+            if ($sale !== null && $price === null) {
+                $validator->errors()->add('sale_price', 'Cần nhập giá gốc khi có giá khuyến mãi.');
+            }
+        })->validate();
         $v['body']=$this->sanitizer->clean($v['body']??'');
         $v['custom_fields']=app(FieldEngine::class)->validate($type,$v['custom_fields']??[]);
         $v['blocks']=app(\App\Cms\Rendering\BlockEngine::class)->validate($v['blocks']??[]);
@@ -32,7 +42,7 @@ final class ContentService {
         if(Content::where('translation_group',$v['translation_group'])->where('locale',$v['locale'])->when($record,fn($q)=>$q->where('id','!=',$record->id))->exists())throw ValidationException::withMessages(['locale'=>'Nhóm dịch đã có ngôn ngữ này.']);
         if(!empty($v['translation_group']) && ($peer=Content::where('translation_group',$v['translation_group'])->first()) && $peer->type!==$type)throw ValidationException::withMessages(['translation_group'=>'Nhóm dịch phải cùng loại nội dung.']);
         if (!empty($v['custom_path'])) $v['custom_path']=$this->urls->normalize($v['custom_path']);
-        if ($type!=='product') {$v['sku']=null;$v['price']=null;}
+        if ($type!=='product') {$v['sku']=null;$v['price']=null;$v['sale_price']=null;$v['currency']=null;} else { $v['currency'] = $v['currency'] ?? 'VND'; }
         try {
             return DB::transaction(function() use ($actor,$type,$v,$record,$expectedVersion){
                 $content=$record ? Content::lockForUpdate()->findOrFail($record->id) : new Content(['uuid'=>(string)Str::uuid(),'type'=>$type]);
