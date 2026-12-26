@@ -120,3 +120,20 @@ it('renders the media library, upload form (with paste support) and editor picke
     $this->actingAs($admin)->get('/admin/media/create')->assertOk()->assertSee('cms-media-paste', false);
     $this->actingAs($admin)->get('/admin/posts/create')->assertOk();
 });
+
+it('media library grid previews use generated thumbnails, never originals', function () {
+    Storage::fake('local');
+    $admin = completeActor();
+    \App\Models\MediaPreset::create(['key' => 'admin-thumb', 'width' => 150, 'height' => 150, 'mode' => 'cover', 'quality' => 85, 'format' => 'auto', 'auto' => true]);
+    $img = imagecreatetruecolor(300, 200);
+    ob_start(); imagepng($img); $bytes = ob_get_clean(); imagedestroy($img);
+    $uuid = (string) \Illuminate\Support\Str::uuid();
+    Storage::disk('local')->put("media/{$uuid}/v1/original.png", $bytes);
+    $media = Media::create(['uuid' => $uuid, 'name' => 'grid.png', 'disk' => 'local', 'path' => "media/{$uuid}/v1/original.png", 'mime' => 'image/png', 'width' => 300, 'height' => 200, 'size' => strlen($bytes), 'sha256' => hash('sha256', $bytes), 'version' => 1]);
+
+    $res = $this->actingAs($admin)->get('/admin/media');
+    $res->assertOk();
+    $html = (string)$res->getContent();
+    expect($html)->not->toContain('/media/' . $uuid . '/original')
+        ->and(\App\Models\MediaVariant::where('media_id', $media->id)->exists())->toBeTrue();
+});
