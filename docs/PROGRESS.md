@@ -110,3 +110,6 @@ PARTIAL. `composer.json` declares version constraints for all runtime/dev depend
 
 ## CORE-F03: feature flags (2026-12-26)
 PARTIAL. Added `App\Cms\Core\FeatureFlag::isEnabled(string $key): bool` reading from `config('cms.features')` (default: unknown key false). `config/cms.php` gains a `features` map (empty by default). Tests: `tests/Unit/FeatureFlagTest.php` (unknown key disabled, explicit on/off from config) 2 cases passing.
+
+## CORE-F05: outbox (2026-12-26)
+PARTIAL. Migration `2026_01_07_000001_create_outbox.php` creates `cms_outbox` (event, payload json, status pending/done, attempts, last_attempt_at). Model `App\Models\OutboxEntry`; service `App\Cms\Core\Outbox` with `queue(string $event, array $payload=[])` and `work(int $limit=50)` (dispatches via `event()`, marks done, retries failures by incrementing attempts). CLI `cms:outbox:work` registered in routes/console.php. Tests: `tests/Unit/OutboxTest.php` (1 case: queue then work dispatches the event) passing.

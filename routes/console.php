@@ -78,6 +78,9 @@ Artisan::command('cms:backup:verify {name}',function(){
     app(\App\Cms\Operations\BackupService::class)->verify($this->argument('name'));$this->info('Backup file checksums verified. Restore rehearsal still required.');return 0;
 });
 \Illuminate\Support\Facades\Schedule::command('cms:publish-due')->everyMinute()->withoutOverlapping();
+Artisan::command('cms:outbox:work',function(){
+ $done=app(\App\Cms\Core\Outbox::class)->work();$this->info('Dispatched '.$done.' outbox entries.');return 0;
+})->purpose('Process pending outbox events');
 \Illuminate\Support\Facades\Schedule::command('cms:privacy:purge --apply')->daily()->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::call(fn()=>\Illuminate\Support\Facades\Cache::put('cms.scheduler.heartbeat',now()->toIso8601String(),600))->name('cms-heartbeat')->everyMinute();
 
