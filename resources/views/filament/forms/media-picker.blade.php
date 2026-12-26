@@ -1,6 +1,85 @@
 @php
     $initialIds = collect($selectedMedia ?? [])->pluck('id')->map(fn($v) => (int)$v)->values()->all();
 @endphp
+<style>
+    /* This custom Filament field is rendered outside the app Vite theme. Keep
+       the modal usable even when Tailwind utilities from the app are absent. */
+    .ucms-media-picker-dialog { position: fixed !important; inset: 0 !important; z-index: 9999 !important; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .ucms-media-picker-backdrop { position: absolute; inset: 0; background: rgb(3 7 18 / .76); backdrop-filter: blur(3px); }
+    .ucms-media-picker-dialog > .absolute:not(.ucms-media-picker-backdrop) { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .ucms-media-picker-panel { position: relative; display: flex; flex-direction: column; width: min(1180px, 100%); height: min(860px, calc(100dvh - 32px)); overflow: hidden; border-radius: 18px; background: #fff; color: #111827; box-shadow: 0 24px 80px rgb(0 0 0 / .35); }
+    .dark .ucms-media-picker-panel { background: #111827; color: #f9fafb; }
+    .ucms-media-picker-panel > div:first-child,
+    .ucms-media-picker-panel > div:last-child { flex: 0 0 auto; padding: 14px 20px; border-color: #e5e7eb; }
+    .dark .ucms-media-picker-panel > div:first-child,
+    .dark .ucms-media-picker-panel > div:last-child { border-color: #374151; }
+    .ucms-media-picker-panel > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e5e7eb; }
+    .ucms-media-picker-panel > div:first-child h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+    .ucms-media-picker-panel > div:first-child p { margin: 4px 0 0; font-size: 13px; color: #6b7280; }
+    .ucms-media-picker-panel > div:first-child button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
+    .ucms-media-picker-panel > div:nth-child(2) { flex: 0 0 auto; padding: 14px 20px; border-bottom: 1px solid #e5e7eb; }
+    .ucms-media-picker-panel > div:nth-child(2) > div:first-child { display: flex; align-items: center; gap: 12px; }
+    .ucms-media-picker-panel > div:nth-child(2) > div:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
+    .ucms-media-picker-panel input[type="search"] { width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #111827; font-size: 14px; }
+    .ucms-media-picker-panel .relative.flex-1 { position: relative; flex: 1 1 auto; min-width: 0; }
+    .ucms-media-picker-panel .pointer-events-none.absolute { position: absolute; z-index: 1; top: 0; bottom: 0; left: 12px; display: flex; align-items: center; }
+    .ucms-media-picker-panel .pointer-events-none.absolute + input[type="search"] { padding-left: 38px; }
+    .ucms-media-picker-panel svg { width: 18px !important; height: 18px !important; max-width: 18px; max-height: 18px; }
+    .ucms-media-picker-panel label { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; cursor: pointer; border-radius: 9px; padding: 10px 14px; background: #ea580c; color: #fff; font-size: 13px; font-weight: 650; }
+    .ucms-media-picker-panel label input { display: none; }
+    .ucms-media-picker-panel button svg,
+    .ucms-media-picker-panel label svg { width: 18px !important; height: 18px !important; max-width: 18px; max-height: 18px; flex: 0 0 18px; }
+    .ucms-media-picker-body { min-height: 0; flex: 1; overflow-y: auto; padding: 18px; background: #f9fafb; }
+    .dark .ucms-media-picker-body { background: #030712; }
+    .ucms-media-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+    .ucms-media-picker-grid > button { display: block; min-width: 0; overflow: hidden; padding: 0; border: 2px solid #e5e7eb; border-radius: 12px; background: #fff; color: #111827; text-align: left; cursor: pointer; }
+    .ucms-media-picker-grid > button[aria-pressed="true"] { border-color: #ea580c; box-shadow: 0 0 0 3px rgb(234 88 12 / .18); }
+    .ucms-media-picker-grid > button > span:first-child { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: #e5e7eb; }
+    .ucms-media-picker-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .ucms-media-picker-grid > button > span:last-child { display: block; padding: 9px 10px; }
+    .ucms-media-picker-grid > button > span:last-child > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ucms-media-picker-grid svg { max-width: 34px; max-height: 34px; }
+    .ucms-media-picker-body > div:nth-last-child(1) { padding-top: 14px; }
+    .ucms-media-picker-panel > div:last-child { border-top: 1px solid #e5e7eb; }
+    .ucms-media-picker-panel > div:last-child > div:first-child { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .ucms-media-picker-panel > div:last-child > div:first-child > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ucms-media-picker-clear,
+    .ucms-media-picker-cancel,
+    .ucms-media-picker-confirm { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; border-radius: 10px; padding: 9px 15px; font-size: 14px; font-weight: 650; line-height: 1.2; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+    .ucms-media-picker-clear { border: 1px solid #9ca3af; background: #fff; color: #1f2937; }
+    .ucms-media-picker-clear:hover { border-color: #6b7280; background: #f3f4f6; }
+    .ucms-media-picker-cancel { border: 1px solid #6b7280; background: #fff; color: #111827; }
+    .ucms-media-picker-cancel:hover { background: #e5e7eb; }
+    .ucms-media-picker-confirm { border: 1px solid #c2410c; background: #c2410c; color: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+    .ucms-media-picker-confirm:hover { border-color: #9a3412; background: #9a3412; }
+    .ucms-media-picker-clear:focus-visible,
+    .ucms-media-picker-cancel:focus-visible,
+    .ucms-media-picker-confirm:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .dark .ucms-media-picker-clear { border-color: #6b7280; background: #1f2937; color: #f9fafb; }
+    .dark .ucms-media-picker-clear:hover { background: #374151; }
+    .dark .ucms-media-picker-cancel { border-color: #9ca3af; background: #1f2937; color: #fff; }
+    .dark .ucms-media-picker-cancel:hover { background: #374151; }
+    .ucms-media-picker-trigger { display: flex; width: 100%; align-items: center; gap: 14px; border: 1px solid #9ca3af; border-radius: 12px; background: #fff; padding: 14px; color: #111827; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+    .ucms-media-picker-trigger:hover { border-color: #c2410c; background: #fff7ed; }
+    .ucms-media-picker-trigger:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .dark .ucms-media-picker-trigger { border-color: #6b7280; background: #111827; color: #f9fafb; }
+    .dark .ucms-media-picker-trigger:hover { border-color: #fb923c; background: #1f2937; }
+    .ucms-media-picker-trigger .ucms-media-picker-trigger-title { margin: 0; color: #111827; font-size: 14px; font-weight: 700; }
+    .ucms-media-picker-trigger .ucms-media-picker-trigger-hint { margin: 3px 0 0; color: #4b5563; font-size: 12px; }
+    .dark .ucms-media-picker-trigger .ucms-media-picker-trigger-title { color: #f9fafb; }
+    .dark .ucms-media-picker-trigger .ucms-media-picker-trigger-hint { color: #d1d5db; }
+    @media (max-width: 640px) {
+        .ucms-media-picker-dialog { align-items: flex-end; padding: 0; }
+        .ucms-media-picker-dialog > .absolute:not(.ucms-media-picker-backdrop) { align-items: flex-end; padding: 0; }
+        .ucms-media-picker-panel { width: 100%; height: 94dvh; border-radius: 18px 18px 0 0; }
+        .ucms-media-picker-panel > div:nth-child(2) { padding: 12px 14px; }
+        .ucms-media-picker-body { padding: 12px; }
+        .ucms-media-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .ucms-media-picker-panel > div:last-child { padding: 12px 14px; }
+        .ucms-media-picker-panel > div:last-child > div:first-child { align-items: stretch; }
+        .ucms-media-picker-panel > div:last-child > div:first-child > div { justify-content: flex-end; }
+    }
+</style>
 <div
     x-data="mediaPicker({
         statePath: @js($statePath),
@@ -16,7 +95,7 @@
     <button
         type="button"
         @click="open()"
-        class="group w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-primary-400 hover:bg-primary-50/30 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:hover:border-primary-500 dark:hover:bg-gray-800"
+        class="ucms-media-picker-trigger"
         aria-haspopup="dialog"
     >
         @if(!empty($selectedMedia))
@@ -44,9 +123,6 @@
                         {{ count($selectedMedia) }} ảnh đã chọn · Bấm để thay đổi
                     </p>
                 </div>
-                <span class="shrink-0 rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-medium text-gray-700 group-hover:bg-primary-100 group-hover:text-primary-700 dark:bg-gray-800 dark:text-gray-200">
-                    Đổi ảnh
-                </span>
             </div>
         @else
             <div class="flex items-center gap-3">
@@ -56,23 +132,21 @@
                     </svg>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium text-gray-900 dark:text-white">Chọn ảnh từ thư viện</p>
-                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Bấm để mở thư viện media{{ $isMultipleSelection ? ' (có thể chọn nhiều ảnh)' : '' }}</p>
+                    <p class="ucms-media-picker-trigger-title">Chọn ảnh</p>
+                    <p class="ucms-media-picker-trigger-hint">Bấm để mở thư viện media{{ $isMultipleSelection ? ' (có thể chọn nhiều ảnh)' : '' }}</p>
                 </div>
-                <span class="shrink-0 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
-                    Duyệt thư viện
-                </span>
+                <span aria-hidden="true" class="shrink-0 text-xl font-semibold text-orange-700 dark:text-orange-300">›</span>
             </div>
         @endif
     </button>
 
     {{-- Modal --}}
     <template x-if="openState">
-        <div class="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="Thư viện media" @keydown.escape.window="if(openState) cancel()">
-            <div class="absolute inset-0 bg-gray-950/70 backdrop-blur-[2px]" @click="cancel()"></div>
+        <div class="fixed inset-0 z-[100] ucms-media-picker-dialog" role="dialog" aria-modal="true" aria-label="Thư viện media" @keydown.escape.window="if(openState) cancel()">
+            <div class="absolute inset-0 bg-gray-950/70 backdrop-blur-[2px] ucms-media-picker-backdrop" @click="cancel()"></div>
 
             <div class="absolute inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4">
-                <div class="relative flex h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-900 dark:ring-white/10 sm:h-[88vh] sm:max-w-6xl sm:rounded-2xl">
+                <div class="relative flex h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-900 dark:ring-white/10 sm:h-[88vh] sm:max-w-6xl sm:rounded-2xl ucms-media-picker-panel">
                     {{-- Header --}}
                     <div class="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
                         <div>
@@ -133,7 +207,7 @@
                     </div>
 
                     {{-- Body --}}
-                    <div class="min-h-0 flex-1 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-950/40 sm:p-5">
+                    <div class="min-h-0 flex-1 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-950/40 sm:p-5 ucms-media-picker-body">
                         {{-- Loading --}}
                         <div x-show="loading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                             <template x-for="i in 10" :key="'sk'+i">
@@ -161,7 +235,7 @@
                         </div>
 
                         {{-- Grid --}}
-                        <div x-show="!loading && items.length>0" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                        <div x-show="!loading && items.length>0" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 ucms-media-picker-grid">
                             <template x-for="item in items" :key="item.id">
                                 <button
                                     type="button"
@@ -207,9 +281,9 @@
                                 <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                                     <span x-text="draft.length"></span>&nbsp;đã chọn
                                 </span>
-                                <button type="button" x-show="draft.length > 0" @click="draft=[]" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">Bỏ chọn</button>
-                                <button type="button" class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800" @click="cancel()">Hủy</button>
-                                <button type="button" class="inline-flex items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900" @click="confirm()">
+                                <button type="button" x-show="draft.length > 0" @click="draft=[]" class="ucms-media-picker-clear">Bỏ chọn</button>
+                                <button type="button" class="ucms-media-picker-cancel" @click="cancel()">Hủy</button>
+                                <button type="button" class="ucms-media-picker-confirm" @click="confirm()">
                                     Xác nhận
                                 </button>
                             </div>
