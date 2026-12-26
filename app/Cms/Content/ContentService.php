@@ -52,6 +52,7 @@ final class ContentService {
             DB::transaction(function() use ($record,$actor,$scheduledRevision){
                 $c=Content::lockForUpdate()->findOrFail($record->id);
                 $revision=ContentRevision::where('content_id',$c->id)->where('revision_no',$c->lock_version)->firstOrFail();
+                if(in_array($c->workflow,['trash','archived','private'],true))throw ValidationException::withMessages(['workflow'=>'Nội dung đã lưu trữ/riêng tư/đã xóa không thể xuất bản.']);
                 if($scheduledRevision!==null && ($c->scheduled_revision_id!==$scheduledRevision || $revision->id!==$scheduledRevision || !$c->schedule_at || $c->schedule_at->isFuture()))return;
                 abort_unless(app(TypeRegistry::class)->exists($c->type),422);
                 // Publication always uses the saved revision, never the live draft tables.
@@ -88,6 +89,121 @@ final class ContentService {
             $revision=$c->revisions()->where('revision_no',$c->lock_version)->firstOrFail();
             $c->update(['workflow'=>'scheduled','schedule_at'=>$at,'scheduled_revision_id'=>$revision->id,'scheduled_by'=>$actor->id]);Audit::record('scheduled','content',$c->id,$actor->id);
         });
+    }
+    public function approve(User $actor,Content $record):void {
+        $this->authorize($actor,'content.publish');
+        DB::transaction(function()use($actor,$record){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            if($c->workflow!=='review')throw ValidationException::withMessages(['workflow'=>'Chỉ duyệt được nội dung đang chờ review.']);
+            $c->update(['workflow'=>'approved']);
+            Audit::record('content.approved','content',$c->id,$actor->id);
+        });
+    }
+    public function archive(User $actor,Content $record):void {
+        $this->authorize($actor,'content.publish');
+        DB::transaction(function()use($actor,$record){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            PublishedContent::where('content_id',$c->id)->delete();
+            $c->update(['workflow'=>'archived','archived_at'=>now(),'published_revision_id'=>null,'published_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null,'unpublish_at'=>null]);
+            Audit::record('content.archived','content',$c->id,$actor->id);
+        });
+    }
+    public function setPrivate(User $actor,Content $record):void {
+        $this->authorize($actor,'content.publish');
+        DB::transaction(function()use($actor,$record){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            PublishedContent::where('content_id',$c->id)->delete();
+            $c->update(['workflow'=>'private','published_revision_id'=>null,'published_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null,'unpublish_at'=>null]);
+            Audit::record('content.private','content',$c->id,$actor->id);
+        });
+    }
+    public function trash(User $actor,Content $record):void {
+        $this->authorize($actor,'content.write');
+        DB::transaction(function()use($actor,$record){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            PublishedContent::where('content_id',$c->id)->delete();
+            $c->update(['workflow'=>'trash','trashed_at'=>now(),'archived_at'=>null,'published_revision_id'=>null,'published_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null,'unpublish_at'=>null]);
+            Audit::record('content.trashed','content',$c->id,$actor->id);
+        });
+    }
+    public function restoreFromTrash(User $actor,Content $record):void {
+        $this->authorize($actor,'content.write');
+        DB::transaction(function()use($actor,$record){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            if($c->workflow!=='trash')throw ValidationException::withMessages(['workflow'=>'Chỉ khôi phục được nội dung trong thùng rác.']);
+            $c->update(['workflow'=>'draft','trashed_at'=>null]);
+            Audit::record('content.restored_from_trash','content',$c->id,$actor->id);
+        });
+    }
+    public function scheduleUnpublish(User $actor,Content $record,string $date):void {
+        $this->authorize($actor,'content.publish');$at=\Carbon\Carbon::parse($date,config('app.timezone'));
+        if(!$at->isFuture())throw ValidationException::withMessages(['date'=>'Chọn thời gian tương lai.']);
+        DB::transaction(function()use($actor,$record,$at){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            abort_unless(PublishedContent::where('content_id',$c->id)->exists(),422);
+            $c->update(['unpublish_at'=>$at,'scheduled_by'=>$actor->id]);
+            Audit::record('content.unpublish_scheduled','content',$c->id,$actor->id);
+        });
+    }
+    /** Idempotent: only acts when an unpublish is due; safe to re-run. */
+    public function executeScheduledUnpublish(User $actor,Content $record):bool {
+        $this->authorize($actor,'content.publish');
+        return DB::transaction(function()use($actor,$record){
+            $c=Content::lockForUpdate()->findOrFail($record->id);
+            if(!$c->unpublish_at||$c->unpublish_at->isFuture())return false;
+            PublishedContent::where('content_id',$c->id)->delete();
+            $c->update(['published_revision_id'=>null,'published_at'=>null,'workflow'=>'draft','unpublish_at'=>null,'schedule_at'=>null,'scheduled_revision_id'=>null,'scheduled_by'=>null]);
+            Audit::record('content.unpublished_scheduled','content',$c->id,$actor->id);
+            return true;
+        });
+    }
+    /** Diff two revision snapshots as flat dot-path => [from,to] entries. */
+    public function compareRevisions(Content $record,int $fromRevisionId,int $toRevisionId):array {
+        $from=$record->revisions()->findOrFail($fromRevisionId)->snapshot??[];
+        $to=$record->revisions()->findOrFail($toRevisionId)->snapshot??[];
+        $flat=function(array $arr,string $prefix='')use(&$flat){
+            $out=[];
+            foreach($arr as $k=>$v){
+                $path=$prefix===''?(string)$k:$prefix.'.'.$k;
+                if(is_array($v)&&!array_is_list($v)){$out=array_merge($out,$flat($v,$path));}
+                else{$out[$path]=$v;}
+            }
+            return $out;
+        };
+        $f=$flat($from);$t=$flat($to);$diff=[];
+        foreach(array_unique(array_merge(array_keys($f),array_keys($t))) as $key){
+            $fv=$f[$key]??null;$tv=$t[$key]??null;
+            if($fv!==$tv)$diff[$key]=['from'=>$fv,'to'=>$tv];
+        }
+        return $diff;
+    }
+    /** Autosave: no-op when the submitted fields already match the latest revision. */
+    public function autosave(User $actor,Content $record,array $data,?int $expectedVersion=null):Content {
+        $this->authorize($actor,'content.write');
+        $latest=$record->revisions()->orderByDesc('revision_no')->first();
+        if($latest){
+            $snapshot=$latest->snapshot??[];
+            $unchanged=true;
+            foreach(['title','body','excerpt','seo_title','seo_description','featured_media_id','layout'] as $key){
+                if(array_key_exists($key,$data)&&($snapshot[$key]??null)!=($data[$key]??null)){$unchanged=false;break;}
+            }
+            if($unchanged)return $record->fresh();
+        }
+        return $this->saveDraft($actor,$record->type,$data,$record,$expectedVersion);
+    }
+    /** Create a bound, expiring preview grant for the current draft revision. Plain token is returned once. */
+    public function createPreviewGrant(User $actor,Content $record,int $minutes=30):array {
+        $this->authorize($actor,'content.write');
+        $minutes=max(1,min($minutes,1440));
+        $revision=$record->revisions()->where('revision_no',$record->lock_version)->firstOrFail();
+        $plain=Str::random(48);
+        $grant=\App\Models\ContentPreviewGrant::create(['content_id'=>$record->id,'revision_id'=>$revision->id,'token_hash'=>hash('sha256',$plain),'actor_id'=>$actor->id,'expires_at'=>now()->addMinutes($minutes)]);
+        return ['token'=>$plain,'url'=>route('cms.preview',['token'=>$plain]),'expires_at'=>$grant->expires_at,'grant'=>$grant];
+    }
+    public function findPreviewGrant(string $plain):?\App\Models\ContentPreviewGrant {
+        if(strlen($plain)<16)return null;
+        $grant=\App\Models\ContentPreviewGrant::where('token_hash',hash('sha256',$plain))->with(['content','revision'])->first();
+        return ($grant&&$grant->expires_at->isFuture())?$grant:null;
     }
     public function restore(User $actor,Content $record,int $revisionId):Content {
         $this->authorize($actor,'content.write');$revision=$record->revisions()->findOrFail($revisionId);

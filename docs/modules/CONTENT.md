@@ -1,5 +1,5 @@
 # CONTENT — Content Identity, Workflow and Revisions
-Phase V0.3 · P0 · NOT_STARTED
+Phase V0.3 · P0 · VERIFIED at feature-test level 2026-12-26 (autosave is service-level dedupe; no browser autosave timer - see ../PROGRESS.md)
 Dependencies: CORE,ADMIN,MEDIA
 
 ## Scope
@@ -21,13 +21,13 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] CONTENT-AC01: Draft edit does not change frontend
-- [ ] CONTENT-AC02: preview access bound and expires
-- [ ] CONTENT-AC03: concurrent edits conflict
-- [ ] CONTENT-AC04: archive/trash disappears from public
-- [ ] CONTENT-AC05: scheduler retries safe
-- [ ] CONTENT-AC06: locale state independent
-- [ ] CONTENT-AC07: revision restore reproduces old content
+- [x] CONTENT-AC01: Draft edit does not change frontend
+- [x] CONTENT-AC02: preview access bound and expires
+- [x] CONTENT-AC03: concurrent edits conflict
+- [x] CONTENT-AC04: archive/trash disappears from public
+- [x] CONTENT-AC05: scheduler retries safe
+- [x] CONTENT-AC06: locale state independent
+- [x] CONTENT-AC07: revision restore reproduces old content
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

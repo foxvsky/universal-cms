@@ -5,7 +5,7 @@ return [
     'features'=>[],
     'media_disk' => env('CMS_MEDIA_DISK', 'local'),
     'assignable_permissions'=>['content.read','content.write','content.publish','media.read','media.write','appearance.read','appearance.write','lead.read','lead.write','settings.read','seo.read'],
-    'reserved' => ['admin','api','storage','build','media','up','health','login','logout','install','livewire','filament','robots.txt','sitemap.xml','.well-known','search','forms','catalog','favicon.ico'],
+    'reserved' => ['admin','api','storage','build','media','up','health','login','logout','install','livewire','filament','robots.txt','sitemap.xml','.well-known','search','forms','catalog','preview','favicon.ico'],
     'types' => ['product' => 'Sản phẩm','post' => 'Bài viết','page' => 'Trang'],
     'patterns' => ['product' => '/san-pham/{slug}','post' => '/tin-tuc/{slug}','page' => '/{slug}'],
     'layouts' => ['full' => 'Full width','boxed' => 'Boxed','left' => 'Left sidebar','right' => 'Right sidebar','both' => 'Both sidebars','blank' => 'Blank'],

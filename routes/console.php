@@ -40,7 +40,16 @@ Artisan::command('cms:publish-due',function(){
             try{app(\App\Cms\Content\ContentService::class)->publish($actor,$record,(int)$record->scheduled_revision_id);}
             catch(\Throwable){$this->error('Publication failed: '.$record->id);$errors++;}
         }
-    });return $errors?1:0;
+    });
+    \App\Models\Content::whereNotNull('unpublish_at')->where('unpublish_at','<=',now())->chunkById(50,function($records)use(&$errors){
+        foreach($records as $record){
+            $actor=User::find($record->scheduled_by);
+            if(!$actor||!$actor->allows('content.publish')){ $this->warn('Unpublish authorization missing: '.$record->id);$errors++;continue;}
+            try{app(\App\Cms\Content\ContentService::class)->executeScheduledUnpublish($actor,$record);}
+            catch(\Throwable){$this->error('Scheduled unpublish failed: '.$record->id);$errors++;}
+        }
+    });
+    return $errors?1:0;
 });
 Artisan::command('cms:privacy:purge {--apply}',function(){
     $query=\App\Models\CmsLead::where('expires_at','<=',now());$count=$query->count();

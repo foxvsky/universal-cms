@@ -114,14 +114,14 @@ Acceptance: [module spec](modules/THUMB.md)
 
 ## CONTENT — Content Identity, Workflow and Revisions (V0.3, P0)
 
-- [ ] CONTENT-F01 Common content
-- [ ] CONTENT-F02 draft/review/approved/scheduled/published/archived/private/trash
-- [ ] CONTENT-F03 revision compare
-- [ ] CONTENT-F04 autosave
-- [ ] CONTENT-F05 optimistic lock
-- [ ] CONTENT-F06 preview grants
-- [ ] CONTENT-F07 scheduled unpublish
-- [ ] CONTENT-F08 restore
+- [x] CONTENT-F01 Common content
+- [x] CONTENT-F02 draft/review/approved/scheduled/published/archived/private/trash
+- [x] CONTENT-F03 revision compare
+- [x] CONTENT-F04 autosave
+- [x] CONTENT-F05 optimistic lock
+- [x] CONTENT-F06 preview grants
+- [x] CONTENT-F07 scheduled unpublish
+- [x] CONTENT-F08 restore
 
 Acceptance: [module spec](modules/CONTENT.md)
 
