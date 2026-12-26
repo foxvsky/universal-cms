@@ -16,3 +16,5 @@
 /storage/framework/testing/*
 /bootstrap/cache/*.php
 /phpunit.xml.local
+/storage/app/test-profile-root/
+/storage/app/test-archive-root/

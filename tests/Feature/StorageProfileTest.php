@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\{DB, Storage};
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
+afterEach(function () {
+    \Illuminate\Support\Facades\File::deleteDirectory(storage_path('app/test-profile-root'));
+    \Illuminate\Support\Facades\File::deleteDirectory(storage_path('app/test-archive-root'));
+});
 
 function storagePng(): string
 {
