@@ -11,7 +11,7 @@ final class BlockEngine {
         $key=$block['type'];$data=$block['data'];
         $rules=match($key){
             'text'=>['html'=>'required|string|max:100000'],'heading'=>['text'=>'required|string|max:200'],
-            'image'=>['id'=>['required','integer',Rule::exists('media','id')->where('is_private',false)],'preset'=>['nullable',Rule::in(array_merge(['original'],array_keys(config('cms.presets'))))]],
+            'image'=>['id'=>['required','integer',Rule::exists('media','id')->where('is_private',0)],'preset'=>['nullable',Rule::in(array_merge(['original'],array_keys(config('cms.presets'))))]],
             'products','latest_posts','listing'=>['limit'=>'required|integer|min:1|max:24','source'=>['nullable',Rule::in(array_keys(app(TypeRegistry::class)->options()))],'term'=>'nullable|integer|exists:terms,id','order'=>['nullable',Rule::in(['latest','featured','name','price_asc'])]],
             'slider','menu','form'=>['name'=>'required|string|max:64|regex:/^[a-z0-9-]+$/'],
             'binding'=>['path'=>'required|string|max:100|regex:/^(content\.(title|excerpt|price)|fields\.[a-z][a-z0-9_]*|site\.(name|hotline|description))$/'],

@@ -10,7 +10,7 @@ final class FieldEngine {
         $base=$d->required?'required':'nullable';
         $rules[$d->key]=[$base,...match($d->field_type){
             'number'=>['numeric','between:-999999999999,999999999999'],'boolean'=>['boolean'],'date'=>['date_format:Y-m-d'],
-            'select'=>[Rule::in(array_keys($d->choices??[]))],'media'=>['integer',Rule::exists('media','id')->where('is_private',false)],
+            'select'=>[Rule::in(array_keys($d->choices??[]))],'media'=>['integer',Rule::exists('media','id')->where('is_private',0)],
             'textarea'=>['string','max:2000'],default=>['string','max:191'],
         }];
     }

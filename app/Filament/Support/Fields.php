@@ -5,9 +5,16 @@ use App\Cms\Content\TypeRegistry;
 use Filament\Forms\Components\{Select,TextInput,Textarea,Toggle,DatePicker,RichEditor,Builder,FileUpload};
 use Filament\Forms\Components\Builder\Block;
 final class Fields {
+ /** Picker option label with a small thumbnail; all dynamic text is escaped. */
+ public static function pickerLabel(Media $m):\Illuminate\Support\HtmlString {
+    $thumb=app(\App\Cms\Media\MediaUrl::class)->url($m->id,'admin-thumb');
+    $img=$thumb?'<img src="'.e($thumb).'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">':'';
+    $text=$m->name.($m->folder?' — '.$m->folder->name:'');
+    return new \Illuminate\Support\HtmlString($img.e($text));
+ }
  public static function media(string $name,string $label,bool $multiple=false):Select {
-    $labelFor=fn($m)=>$m?($m->name.($m->folder?' — '.$m->folder->name:'')):'';
-    $select=Select::make($name)->label($label)->searchable()
+    $labelFor=fn($m)=>$m?self::pickerLabel($m):'';
+    $select=Select::make($name)->label($label)->searchable()->allowHtml()
         ->getSearchResultsUsing(function(string $search)use($labelFor){
             $user=auth()->user();if(!$user||!$user->allows('media.read'))return [];
             $folderId=request()->integer('media_folder_id')?:null;

@@ -1,5 +1,5 @@
 # MEDIA — Media Library, Upload, Picker
-Phase V0.2 · P0 · PARTIAL (slices 1-3 verified 2026-12-26: folders/metadata/dedupe/replace, multi-upload/picker, transform/SSRF-import/trash-usage/quota/private; open: AC01/AC02/AC11, F05 paste unverified; see ../PROGRESS.md)
+Phase V0.2 · P0 · PARTIAL (slices 1-3 verified 2026-12-26: folders/metadata/dedupe/replace, multi-upload/picker, transform/SSRF-import/trash-usage/quota/private; open: F05 clipboard paste only (Filament hardcodes allowPaste:false; drag-drop native); see ../PROGRESS.md)
 Dependencies: CORE,ADMIN,SET
 
 ## Scope
@@ -23,8 +23,8 @@ Build a visual media library with thumbnail grid/list views, folder creation/nav
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] MEDIA-AC01: Product, Blog, Page reuse same media ID
-- [ ] MEDIA-AC02: picker works for hero desktop/mobile/gallery/OG
+- [x] MEDIA-AC01: Product, Blog, Page reuse same media ID
+- [x] MEDIA-AC02: picker works for hero desktop/mobile/gallery/OG
 - [x] MEDIA-AC03: replace updates consumers without URL rewrite
 - [x] MEDIA-AC04: upload invalid file denied
 - [x] MEDIA-AC05: private access 403
@@ -33,7 +33,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] MEDIA-AC08: visual library supports folder create/navigation and thumbnail browsing
 - [x] MEDIA-AC09: batch upload accepts files without requiring a chosen storage name and reports each result
 - [x] MEDIA-AC10: URL import validates destination and content, blocks SSRF, and enforces redirect, timeout, and size limits
-- [ ] MEDIA-AC11: editor media picker can browse folders, preview thumbnails, and select one or multiple media IDs
+- [x] MEDIA-AC11: editor media picker can browse folders, preview thumbnails, and select one or multiple media IDs
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.
