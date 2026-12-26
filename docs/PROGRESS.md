@@ -299,3 +299,16 @@ Gaps/risks:
 - HTTP smoke was in-container with `Host: universal-cms.local`; screenshots used host Chrome against `http://universal-cms.local/`.
 
 Cleanup (2026-12-26): original manifest was accidentally removed by test (fixed in code: isolated manifest path + recover action). Recovered manifest from Solar markers, then ran `php artisan cms:demo:solar cleanup --apply` on local dev DB (`lamp-php83`) — removed media 8, terms 7, contents 12, forms 1, sliders 1, menus 1. Menu/settings restored manually to pre-demo values (manifest had no backup because recovered).
+
+## 2026-12-26 — ADMIN-F01/F08 User CRUD + lock/unlock (PARTIAL->evidenced slice)
+Environment: local Docker `lamp-php83`, DB test sqlite `:memory:` (RefreshDatabase).
+
+Evidence:
+- `docker exec lamp-php83 ... php artisan test --filter=AdminUserManagementTest` => **PASS (7 tests, 29 assertions)**.
+- Covered: super admin can access `/admin/users` + `/admin/users/create`; editor denied; super admin creates user via Filament CreateRecord (validates weak password/invalid role); super admin locks user via EditRecord (active=false, sessions revoked, `security.user_updated` audit recorded, locked user gets 403 on `/admin`); unlock restores access; super admin cannot edit own record via user resource.
+
+Status:
+- ADMIN-F01: PARTIAL/PASS for basic User CRUD + authorization boundaries (create/list/edit access control, validation). Not full "explicit allowed grants" UX beyond role/cms_role_id fields.
+- ADMIN-F08: PASS for active lock/unlock + session invalidation + access denial/regain.
+- Still open in ADMIN: F02/F04/F06/F07/F10/F11/F12 (and broader F01 scope).
+
