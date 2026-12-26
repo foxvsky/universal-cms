@@ -48,3 +48,42 @@ it('refuses deleting a term that is in use (AC05)', function () {
     expect(fn () => $term->delete())->toThrow(\Illuminate\Database\QueryException::class);
     expect(Term::whereKey($term->id)->exists())->toBeTrue();
 });
+
+it('keeps primary term deterministic across publish and term-links (AC02)', function () {
+    $admin = taxAdmin();
+    $primary = Term::create(['taxonomy' => 'post_category', 'name' => 'Chinh', 'slug' => 'chinh']);
+    $secondary = Term::create(['taxonomy' => 'post_category', 'name' => 'Phu', 'slug' => 'phu']);
+    $other = Term::create(['taxonomy' => 'post_category', 'name' => 'Khac', 'slug' => 'khac']);
+
+    $svc = app(\App\Cms\Content\ContentService::class);
+    $post = $svc->saveDraft($admin, 'post', [
+        'title' => 'Bai viet', 'slug' => 'bai-viet-ac02', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'term_id' => $primary->id,
+        'term_ids' => [$secondary->id, $primary->id],
+    ]);
+    $svc->publish($admin, $post);
+
+    $published = \App\Models\PublishedContent::where('content_id', $post->id)->firstOrFail();
+    // Primary term is the explicit term_id, not an arbitrary term_ids entry.
+    expect((int) $published->term_id)->toBe($primary->id);
+
+    $linked = \Illuminate\Support\Facades\DB::table('published_term_links')
+        ->where('published_content_id', $published->id)->pluck('term_id')->map(fn($v)=>(int)$v)->sort()->values()->all();
+    expect($linked)->toBe(collect([$primary->id, $secondary->id])->sort()->values()->all());
+
+    // Query by primary term returns the content; query by unrelated term does not.
+    $q = app(\App\Cms\Content\QueryEngine::class);
+    expect($q->query('post', $primary->id, 'latest', 'vi')->pluck('content_id')->all())->toContain($post->id)
+        ->and($q->query('post', $secondary->id, 'latest', 'vi')->pluck('content_id')->all())->toContain($post->id)
+        ->and($q->query('post', $other->id, 'latest', 'vi')->pluck('content_id')->all())->not->toContain($post->id);
+
+    // Re-publish with changed primary keeps deterministic new primary.
+    $post = $svc->saveDraft($admin, 'post', [
+        'title' => 'Bai viet', 'slug' => 'bai-viet-ac02', 'layout' => 'boxed', 'body' => '<p>x2</p>',
+        'term_id' => $secondary->id,
+        'term_ids' => [$primary->id],
+    ], $post->fresh(), $post->fresh()->lock_version);
+    $svc->publish($admin, $post->fresh());
+    $published2 = \App\Models\PublishedContent::where('content_id', $post->id)->firstOrFail();
+    expect((int) $published2->term_id)->toBe($secondary->id);
+});
