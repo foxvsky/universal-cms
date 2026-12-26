@@ -8,6 +8,21 @@ class Term extends Model {
     public function parent() { return $this->belongsTo(self::class, 'parent_id'); }
     public function children() { return $this->hasMany(self::class, 'parent_id'); }
 
+    /** @return array<int, array{id:int,name:string,slug:string,taxonomy:string}> */
+    public function breadcrumb(): array
+    {
+        $chain = [];
+        $seen = [];
+        $cursor = $this;
+        while ($cursor) {
+            if (in_array((int) $cursor->id, $seen, true)) break; // defensive
+            $seen[] = (int) $cursor->id;
+            $chain[] = ['id' => (int) $cursor->id, 'name' => (string) $cursor->name, 'slug' => (string) $cursor->slug, 'taxonomy' => (string) $cursor->taxonomy];
+            $cursor = $cursor->parent_id ? self::query()->find($cursor->parent_id) : null;
+        }
+        return array_values(array_reverse($chain));
+    }
+
     protected static function booted(): void
     {
         static::saving(function (self $term) {

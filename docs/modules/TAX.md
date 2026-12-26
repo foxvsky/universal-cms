@@ -26,7 +26,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] TAX-AC03: only published targets shown
 - [x] TAX-AC04: cross-type related content works
 - [x] TAX-AC05: deleting term with uses safe
-- [ ] TAX-AC06: same taxonomy drives listing/filter/breadcrumb
+- [x] TAX-AC06: same taxonomy drives listing/filter/breadcrumb
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

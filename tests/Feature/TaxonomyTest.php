@@ -87,3 +87,31 @@ it('keeps primary term deterministic across publish and term-links (AC02)', func
     $published2 = \App\Models\PublishedContent::where('content_id', $post->id)->firstOrFail();
     expect((int) $published2->term_id)->toBe($secondary->id);
 });
+
+it('uses the same taxonomy term for listing/filter and breadcrumb (AC06)', function () {
+    $admin = taxAdmin();
+    $root = Term::create(['taxonomy' => 'product_category', 'name' => 'Root', 'slug' => 'root']);
+    $child = Term::create(['taxonomy' => 'product_category', 'name' => 'Child', 'slug' => 'child', 'parent_id' => $root->id]);
+    $other = Term::create(['taxonomy' => 'post_category', 'name' => 'Other', 'slug' => 'other']);
+
+    // Breadcrumb is driven by same taxonomy parent chain.
+    $crumb = $child->breadcrumb();
+    expect(array_column($crumb, 'id'))->toBe([$root->id, $child->id])
+        ->and(array_column($crumb, 'taxonomy'))->each->toBe('product_category');
+
+    // Listing/filter uses the same term.
+    $svc = app(\App\Cms\Content\ContentService::class);
+    $in = $svc->saveDraft($admin, 'product', [
+        'title' => 'In', 'slug' => 'in', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'term_id' => $child->id, 'price' => 100,
+    ]);
+    $svc->publish($admin, $in);
+    $out = $svc->saveDraft($admin, 'product', [
+        'title' => 'Out', 'slug' => 'out', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'term_id' => $other->id, 'price' => 100,
+    ]);
+    $svc->publish($admin, $out);
+
+    $ids = app(\App\Cms\Content\QueryEngine::class)->query('product', $child->id, 'latest', 'vi')->pluck('content_id')->all();
+    expect($ids)->toContain($in->id)->not->toContain($out->id);
+});
