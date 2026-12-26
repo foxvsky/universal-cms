@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class SettingResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-cog-6-tooth';
+ protected static \UnitEnum | string | null $navigationGroup='Hệ thống';
  protected static ?string $model=Setting::class;
  protected static ?string $modelLabel='Cấu hình hệ thống';
  protected static ?string $pluralModelLabel='Cấu hình hệ thống';

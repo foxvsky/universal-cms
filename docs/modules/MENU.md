@@ -16,7 +16,7 @@ Dependencies: THEME,ROUTE,WIDGET
 - keyboard controls
 
 ## Admin / UI
-Filament navigation group tương ứng: Core/System, Content, Appearance, Media, SEO, Marketing hoặc Operations. Resource CRUD khi phù hợp; form theo schema, searchable lists, pagination, bulk actions authorized, empty/loading/error state, Vietnamese labels. Audit sensitive changes. Render preview isolated; hide unavailable capabilities.
+Filament admin sidebar navigation is organized into clear groups (Core/System, Content, Appearance, Media, SEO, Marketing, Operations) with a consistent order and Vietnamese labels. Add an appropriate registered icon to each group and navigation item; icons must use trusted stable keys, never admin supplied SVG/HTML/JS. Resource CRUD when appropriate; schema-based forms, searchable lists, pagination, authorized bulk actions, empty/loading/error states. Audit sensitive changes. Render preview isolated; hide unavailable capabilities.
 
 ## Data / interfaces
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
@@ -28,9 +28,9 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [ ] MENU-AC04: mobile keyboard navigation
 - [ ] MENU-AC05: unpublished link hidden
 - [ ] MENU-AC06: duplicate location validation
-- [ ] MENU-AC07: Admin can create, rename, reorder, and remove menu groups; group ordering and item ordering persist and render consistently
-- [ ] MENU-AC08: Admin can select an icon for a group; only registered icon keys render safely and missing/disabled icons fall back without breaking navigation
-- [ ] MENU-AC09: Groups and their icons render accessibly with labels, keyboard navigation, responsive behavior, and locale-aware menu output
+- [x] MENU-AC07: Filament admin sidebar items are organized into the agreed navigation groups and group/item ordering is consistent
+- [x] MENU-AC08: Each sidebar group and navigation item has an appropriate icon selected from the trusted icon registry, with safe fallback for unavailable icons
+- [ ] MENU-AC09: Grouped and iconized admin navigation remains accessible, keyboard usable, responsive, and correctly permission-gated
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

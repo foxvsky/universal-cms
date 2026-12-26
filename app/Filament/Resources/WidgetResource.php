@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class WidgetResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-squares-2x2';
+ protected static \UnitEnum | string | null $navigationGroup='Giao diện';
  protected static ?string $model=Widget::class;
  protected static ?string $modelLabel='Widget';
  protected static ?string $pluralModelLabel='Widget';

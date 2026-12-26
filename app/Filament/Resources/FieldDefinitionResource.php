@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class FieldDefinitionResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-adjustments-horizontal';
+ protected static \UnitEnum | string | null $navigationGroup='Hệ thống';
  protected static ?string $model=FieldDefinition::class;
  protected static ?string $modelLabel='Custom Fields';
  protected static ?string $pluralModelLabel='Custom Fields';

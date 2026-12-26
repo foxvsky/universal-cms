@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class CmsFormResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-clipboard-document-list';
+ protected static \UnitEnum | string | null $navigationGroup='Marketing';
  protected static ?string $model=CmsForm::class;
  protected static ?string $modelLabel='Form Builder';
  protected static ?string $pluralModelLabel='Form Builder';

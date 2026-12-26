@@ -6,6 +6,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use App\Filament\Resources\NotFoundResource\Pages;
 class NotFoundResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-exclamation-triangle';
+ protected static \UnitEnum | string | null $navigationGroup='Hệ thống';
  protected static ?string $model=NotFoundEntry::class;
  protected static ?string $modelLabel='URL 404';
  protected static ?string $pluralModelLabel='URL 404';

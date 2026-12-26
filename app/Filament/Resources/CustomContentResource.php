@@ -2,6 +2,8 @@
 namespace App\Filament\Resources;
 use App\Filament\Resources\CustomContentResource\Pages;
 class CustomContentResource extends ContentBaseResource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-squares-2x2';
+ protected static \UnitEnum | string | null $navigationGroup='Nội dung';
  protected static ?string $slug='custom-contents';
  protected static ?string $modelLabel='Nội dung tùy chỉnh';
  protected static ?string $pluralModelLabel='Nội dung tùy chỉnh';

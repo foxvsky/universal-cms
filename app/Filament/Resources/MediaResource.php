@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class MediaResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-photo';
+ protected static \UnitEnum | string | null $navigationGroup='Thư viện';
  protected static ?string $model=Media::class;
  protected static ?string $modelLabel='Thư viện ảnh';
  protected static ?string $pluralModelLabel='Thư viện ảnh';

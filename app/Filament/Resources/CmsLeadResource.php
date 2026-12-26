@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class CmsLeadResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-chart-bar';
+ protected static \UnitEnum | string | null $navigationGroup='Marketing';
  protected static ?string $model=CmsLead::class;
  protected static ?string $modelLabel='Lead';
  protected static ?string $pluralModelLabel='Khách hàng tiềm năng';

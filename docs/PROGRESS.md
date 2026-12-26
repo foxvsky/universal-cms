@@ -122,3 +122,6 @@ PARTIAL. Added `cms:make {type} {name}` command (routes/console.php) supporting 
 
 ## MENU schema baseline (2026-12-26)
 PARTIAL. Migration `2026_01_08_000001_add_menu_schema.php` adds `locale` to `menus`, creates `menu_items` (menu_id FK, parent_id nullable FK to menu_items.id, target, flags json, sort, schedule) and `menu_assignments` (unique location/locale). Models `App\Models\MenuItem`, `App\Models\MenuAssignment`; `Menu` gains `items()` relation. Test: `tests/Feature/MenuSchemaTest.php` (1 case) passes.
+
+## MENU-F10/F11: Filament admin sidebar groups + icons (2026-12-26)
+PARTIAL. All 20 concrete Filament resources now declare `$navigationGroup` (`Nội dung`, `Thư viện`, `Giao diện`, `Marketing`, `Hệ thống`) and a trusted heroicon `$navigationIcon` (verified against blade-heroicons outline set). `AdminPanelProvider` registers ordered `navigationGroups` with per-group icons in that order. Note: properties must use fully-qualified `\UnitEnum`/`\BackedEnum` union types matching Filament 4's `HasNavigation` trait, otherwise class loading fatals. Tests: `tests/Unit/AdminNavigationTest.php` (2 cases: every resource grouped+iconed; panel groups ordered with icons) passing. MENU-F10/F11 and MENU-AC07/AC08 ticked; MENU-AC09 (accessibility/browser smoke) remains open.

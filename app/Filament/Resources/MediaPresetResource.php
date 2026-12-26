@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class MediaPresetResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-squares-2x2';
+ protected static \UnitEnum | string | null $navigationGroup='Thư viện';
  protected static ?string $model=MediaPreset::class;
  protected static ?string $modelLabel='Thumbnail preset';
  protected static ?string $pluralModelLabel='Thumbnail preset';

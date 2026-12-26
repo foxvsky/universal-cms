@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class SliderResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-rectangle-group';
+ protected static \UnitEnum | string | null $navigationGroup='Giao diện';
  protected static ?string $model=Slider::class;
  protected static ?string $modelLabel='Slider';
  protected static ?string $pluralModelLabel='Slider';

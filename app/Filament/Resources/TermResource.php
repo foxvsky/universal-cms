@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class TermResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-tag';
+ protected static \UnitEnum | string | null $navigationGroup='Nội dung';
  protected static ?string $model=Term::class;
  protected static ?string $modelLabel='Danh mục và Tags';
  protected static ?string $pluralModelLabel='Danh mục và Tags';

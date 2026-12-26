@@ -2,6 +2,8 @@
 namespace App\Filament\Resources;
 use App\Filament\Resources\ProductResource\Pages;
 class ProductResource extends ContentBaseResource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-shopping-cart';
+ protected static \UnitEnum | string | null $navigationGroup='Nội dung';
  protected static ?string $slug='products';
  protected static ?string $modelLabel='Sản phẩm';
  protected static ?string $pluralModelLabel='Sản phẩm';

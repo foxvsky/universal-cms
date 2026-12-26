@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class CmsTemplateResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-rectangle-group';
+ protected static \UnitEnum | string | null $navigationGroup='Marketing';
  protected static ?string $model=CmsTemplate::class;
  protected static ?string $modelLabel='Template Builder';
  protected static ?string $pluralModelLabel='Template Builder';

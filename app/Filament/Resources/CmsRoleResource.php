@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class CmsRoleResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-shield-check';
+ protected static \UnitEnum | string | null $navigationGroup='Hệ thống';
  protected static ?string $model=CmsRole::class;
  protected static ?string $modelLabel='Vai trò tùy chỉnh';
  protected static ?string $pluralModelLabel='Vai trò tùy chỉnh';

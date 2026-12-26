@@ -292,8 +292,8 @@ Acceptance: [module spec](modules/WIDGET.md)
 - [ ] MENU-F07 schedule/conditions
 - [ ] MENU-F08 mega menu with banner/widget
 - [ ] MENU-F09 breadcrumbs/TOC/previous-next/back-to-top/sticky/mobile bottom nav
-- [ ] MENU-F10 named, sortable menu groups
-- [ ] MENU-F11 registered icon selection for menu groups and items
+- [x] MENU-F10 Filament admin sidebar navigation grouped and ordered by domain
+- [x] MENU-F11 registered icons for admin sidebar groups and navigation items
 
 Acceptance: [module spec](modules/MENU.md)
 

@@ -2,6 +2,8 @@
 namespace App\Filament\Resources;
 use App\Filament\Resources\PageResource\Pages;
 class PageResource extends ContentBaseResource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-document';
+ protected static \UnitEnum | string | null $navigationGroup='Nội dung';
  protected static ?string $slug='pages';
  protected static ?string $modelLabel='Trang';
  protected static ?string $pluralModelLabel='Trang';

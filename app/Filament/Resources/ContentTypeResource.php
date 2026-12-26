@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class ContentTypeResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-tag';
+ protected static \UnitEnum | string | null $navigationGroup='Nội dung';
  protected static ?string $model=ContentType::class;
  protected static ?string $modelLabel='Loại nội dung';
  protected static ?string $pluralModelLabel='Loại nội dung';

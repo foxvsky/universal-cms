@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class UserResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-users';
+ protected static \UnitEnum | string | null $navigationGroup='Hệ thống';
  protected static ?string $model=User::class;
  protected static ?string $modelLabel='Tài khoản';
  protected static ?string $pluralModelLabel='Tài khoản';

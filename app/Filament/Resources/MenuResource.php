@@ -9,6 +9,8 @@ use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Actions\EditAction;
 class MenuResource extends Resource {
+ protected static \BackedEnum | string | null $navigationIcon='heroicon-o-map';
+ protected static \UnitEnum | string | null $navigationGroup='Giao diện';
  protected static ?string $model=Menu::class;
  protected static ?string $modelLabel='Menu';
  protected static ?string $pluralModelLabel='Menu';
