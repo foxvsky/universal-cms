@@ -39,7 +39,7 @@ abstract class ContentBaseResource extends Resource {
             Fields::media('featured_media_id','Ảnh đại diện'),
             Fields::media('hero_media_id','Hero desktop')->visible(static::contentType()==='page'),
             Fields::media('hero_mobile_media_id','Hero mobile')->visible(static::contentType()==='page'),
-            Select::make('gallery')->label('Album ảnh')->multiple()->options(fn()=>Media::where('is_private',false)->orderByDesc('id')->limit(500)->pluck('name','id'))->searchable(),
+            Fields::media('gallery','Album ảnh',true),
         ]),
         Tabs\Tab::make('Bố cục')->schema([Select::make('template_key')->options(fn()=>\App\Models\CmsTemplate::pluck('name','key'))->searchable(),Select::make('layout')->label('Layout')->options(config('cms.layouts'))->default('boxed')->required()]),
         Tabs\Tab::make('SEO / URL')->schema([

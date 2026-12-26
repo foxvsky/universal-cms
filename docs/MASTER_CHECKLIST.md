@@ -52,18 +52,18 @@ Acceptance: [module spec](modules/SET.md)
 ## MEDIA — Media Library, Upload, Picker (V0.2, P0)
 
 - [x] MEDIA-F01 Folders
-- [ ] MEDIA-F02 multi upload
+- [x] MEDIA-F02 multi upload
 - [ ] MEDIA-F03 search/filter
-- [ ] MEDIA-F04 media picker single/multiple
+- [x] MEDIA-F04 media picker single/multiple
 - [ ] MEDIA-F05 clipboard/drop
 - [x] MEDIA-F06 metadata alt/caption/title
 - [x] MEDIA-F07 checksum duplicate detection
 - [ ] MEDIA-F08 crop/rotate/flip/focal point
 - [x] MEDIA-F09 replace
 - [ ] MEDIA-F10 visual thumbnail grid/list and folder navigation
-- [ ] MEDIA-F11 upload multiple files without requiring a chosen filename
+- [x] MEDIA-F11 upload multiple files without requiring a chosen filename
 - [ ] MEDIA-F12 guarded import from URL (SSRF-safe)
-- [ ] MEDIA-F13 editor-integrated single/multiple media picker
+- [x] MEDIA-F13 editor-integrated single/multiple media picker
 - [ ] MEDIA-F14 trash/restore
 - [ ] MEDIA-F15 usage
 - [ ] MEDIA-F16 private download

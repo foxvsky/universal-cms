@@ -130,6 +130,52 @@ final class MediaManager
         return $media->fresh();
     }
 
+    /**
+     * Batch-ingest staged files. Each file is independent: valid files are stored,
+     * invalid ones are reported per-file instead of aborting the batch.
+     * Names are derived from the staged basename (user-editable metadata afterwards);
+     * storage keys are always generated server-side.
+     */
+    public function ingestMany(User $user, array $stagedList, ?int $folderId = null, bool $private = false, ?string $alt = null): array
+    {
+        $stagedList = array_values(array_filter($stagedList, fn($v) => is_string($v) && $v !== ''));
+        if (count($stagedList) > 20) {
+            throw ValidationException::withMessages(['upload'=>'Tối đa 20 file mỗi lần tải lên.']);
+        }
+        if ($folderId !== null && !MediaFolder::whereKey($folderId)->exists()) {
+            throw ValidationException::withMessages(['folder_id'=>'Thư mục không tồn tại.']);
+        }
+        $results = [];
+        $created = [];
+        foreach ($stagedList as $staged) {
+            $name = mb_substr(basename($staged), 0, 200);
+            try {
+                $media = $this->ingest($user, $staged, $name === '' ? 'upload' : $name, $alt, $private, $folderId);
+                $results[] = ['staged'=>$staged,'ok'=>true,'media_id'=>$media->id,'error'=>null];
+                $created[] = $media->id;
+            } catch (\Throwable $e) {
+                $results[] = ['staged'=>$staged,'ok'=>false,'media_id'=>null,'error'=>'File không hợp lệ hoặc bị từ chối.'];
+            }
+        }
+        Audit::record('media.batch_upload', 'media', implode(',', $created), $user->id);
+        return ['results'=>$results,'created'=>$created,'failed'=>count($results)-count($created)];
+    }
+
+    /** Search media for editor pickers: public media plus the actor's own, optionally scoped to a folder. */
+    public function searchForPicker(User $user, ?string $search = null, ?int $folderId = null, int $limit = 50): \Illuminate\Support\Collection
+    {
+        abort_unless($user->allows('media.read'), 403);
+        $limit = max(1, min($limit, 100));
+        $query = Media::query()->whereNull('deleted_at')
+            ->where(fn($q) => $q->where('is_private', false)->orWhere('owner_id', $user->id));
+        if ($folderId !== null) $query->where('folder_id', $folderId);
+        if ($search !== null && trim($search) !== '') {
+            $like = '%'.addcslashes(mb_substr(trim($search), 0, 100), '%_\\').'%';
+            $query->where(fn($q) => $q->where('name', 'like', $like)->orWhere('title', 'like', $like)->orWhere('caption', 'like', $like));
+        }
+        return $query->with('folder')->orderBy('name')->limit($limit)->get();
+    }
+
     public function createFolder(User $user, string $name, ?int $parentId = null): MediaFolder
     {
         abort_unless($user->allows('media.write'), 403);

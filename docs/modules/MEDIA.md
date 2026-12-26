@@ -31,7 +31,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [ ] MEDIA-AC06: usage prevents purge
 - [ ] MEDIA-AC07: optional video/PDF reports missing capability
 - [ ] MEDIA-AC08: visual library supports folder create/navigation and thumbnail browsing
-- [ ] MEDIA-AC09: batch upload accepts files without requiring a chosen storage name and reports each result
+- [x] MEDIA-AC09: batch upload accepts files without requiring a chosen storage name and reports each result
 - [ ] MEDIA-AC10: URL import validates destination and content, blocks SSRF, and enforces redirect, timeout, and size limits
 - [ ] MEDIA-AC11: editor media picker can browse folders, preview thumbnails, and select one or multiple media IDs
 

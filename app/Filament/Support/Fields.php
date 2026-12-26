@@ -5,14 +5,29 @@ use App\Cms\Content\TypeRegistry;
 use Filament\Forms\Components\{Select,TextInput,Textarea,Toggle,DatePicker,RichEditor,Builder,FileUpload};
 use Filament\Forms\Components\Builder\Block;
 final class Fields {
- public static function media(string $name,string $label):Select {
+ public static function media(string $name,string $label,bool $multiple=false):Select {
+    $labelFor=fn($m)=>$m?($m->name.($m->folder?' — '.$m->folder->name:'')):'';
     $select=Select::make($name)->label($label)->searchable()
-        ->getSearchResultsUsing(fn(string $search)=>Media::where('is_private',false)->where('name','like','%'.mb_substr($search,0,100).'%')->limit(50)->pluck('name','id')->all())
-        ->getOptionLabelUsing(fn($value)=>Media::where('is_private',false)->find($value)?->name);
+        ->getSearchResultsUsing(function(string $search)use($labelFor){
+            $user=auth()->user();if(!$user||!$user->allows('media.read'))return [];
+            $folderId=request()->integer('media_folder_id')?:null;
+            return app(\App\Cms\Media\MediaManager::class)->searchForPicker($user,$search,$folderId)
+                ->mapWithKeys(fn($m)=>[$m->id=>$labelFor($m)])->all();
+        })
+        ->getOptionLabelUsing(function($value)use($labelFor){
+            $user=auth()->user();if(!$user)return '';
+            $m=Media::with('folder')->find($value);return ($m&&(!$m->is_private||(int)$m->owner_id===(int)$user->id||$user->role==='super_admin'))?$labelFor($m):'';
+        });
+    if($multiple)$select->multiple();
     if(auth()->user()?->allows('media.write'))$select->createOptionForm([
-        TextInput::make('name')->required()->maxLength(200),TextInput::make('alt')->maxLength(250),
-        FileUpload::make('upload')->disk('local')->directory(fn()=> 'staged/'.auth()->id())->visibility('private')->acceptedFileTypes(['image/jpeg','image/png','image/webp'])->maxSize(20480)->required(),
-    ])->createOptionUsing(fn(array $data)=>app(\App\Cms\Media\MediaManager::class)->ingest(auth()->user(),$data['upload'],$data['name'],$data['alt']??null,false)->id);
+        TextInput::make('alt')->label('Alt text')->maxLength(250),TextInput::make('caption')->label('Chú thích')->maxLength(500),
+        Select::make('folder_id')->label('Thư mục')->options(fn()=>\App\Models\MediaFolder::orderBy('name')->pluck('name','id')->toArray())->searchable(),
+        FileUpload::make('upload')->label('Upload ảnh')->disk('local')->directory(fn()=> 'staged/'.auth()->id())->visibility('private')->acceptedFileTypes(['image/jpeg','image/png','image/webp'])->maxSize(20480)->multiple()->maxFiles(10)->required(),
+    ])->createOptionUsing(function(array $data)use($multiple){
+        $uploads=is_array($data['upload']??null)?$data['upload']:array_filter([(string)($data['upload']??'')]);
+        $out=app(\App\Cms\Media\MediaManager::class)->ingestMany(auth()->user(),$uploads,isset($data['folder_id'])&&$data['folder_id']!==''?(int)$data['folder_id']:null,false,$data['alt']??null);
+        return $multiple?($out['created']?:null):($out['created'][0]??null);
+    });
     return $select;
  }
  public static function dynamic(string $type):array {
