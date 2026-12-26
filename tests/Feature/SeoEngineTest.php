@@ -135,3 +135,67 @@ it('renders robots noindex/follow for noindex content (AC06)', function () {
     $html = (string) $this->get('/noindex-meta')->assertOk()->getContent();
     expect($html)->toContain('<meta name="robots" content="noindex,follow">');
 });
+
+it('updates menu link and sitemap after slug change (AC05)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Lien he', 'slug' => 'lien-he', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+    $svc->publish($actor, $page);
+
+    \App\Models\Menu::create([
+        'key' => 'primary',
+        'name' => 'Primary',
+        'items' => [['label' => 'Liên hệ', 'content_id' => $page->id]],
+    ]);
+
+    $menuHtml = app(\App\Cms\Rendering\ComponentRegistry::class)->render('menu', ['name' => 'primary']);
+    expect($menuHtml)->toContain('href="/lien-he"');
+
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Lien he', 'slug' => 'contact', 'layout' => 'boxed', 'body' => '<p>x</p>'], $page->fresh(), $page->fresh()->lock_version);
+    $svc->publish($actor, $page->fresh());
+
+    $menuHtml2 = app(\App\Cms\Rendering\ComponentRegistry::class)->render('menu', ['name' => 'primary']);
+    expect($menuHtml2)->toContain('href="/contact"')
+        ->and($menuHtml2)->not->toContain('href="/lien-he"');
+
+    $xml = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($xml)->toContain('/contact')
+        ->and($xml)->not->toContain('/lien-he');
+});
+
+it('updates breadcrumb menu and sitemap after slug change (AC05 full)', function () {
+    $actor = seoActor();
+    $svc = app(ContentService::class);
+
+    $parent = $svc->saveDraft($actor, 'page', ['title' => 'Cha', 'slug' => 'cha', 'layout' => 'boxed', 'body' => '<p>cha</p>']);
+    $svc->publish($actor, $parent);
+
+    $child = $svc->saveDraft($actor, 'page', ['title' => 'Con', 'slug' => 'con', 'layout' => 'boxed', 'body' => '<p>con</p>', 'parent_id' => $parent->id]);
+    $svc->publish($actor, $child);
+
+    \App\Models\Menu::create(['key' => 'primary', 'name' => 'Primary', 'items' => [['label' => 'Cha', 'content_id' => $parent->id]]]);
+
+    $childPath = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($child->id);
+    $html1 = (string) $this->get($childPath)->assertOk()->getContent();
+    expect($html1)->toContain('href="/cha"')
+        ->and($html1)->toContain('Con');
+
+    $menu1 = app(\App\Cms\Rendering\ComponentRegistry::class)->render('menu', ['name' => 'primary']);
+    expect($menu1)->toContain('href="/cha"');
+
+    // Rename parent slug.
+    $parent = $svc->saveDraft($actor, 'page', ['title' => 'Cha', 'slug' => 'cha-moi', 'layout' => 'boxed', 'body' => '<p>cha</p>'], $parent->fresh(), $parent->fresh()->lock_version);
+    $svc->publish($actor, $parent->fresh());
+
+    $html2 = (string) $this->get($childPath)->assertOk()->getContent();
+    expect($html2)->toContain('href="/cha-moi"')
+        ->and($html2)->not->toContain('href="/cha"');
+
+    $menu2 = app(\App\Cms\Rendering\ComponentRegistry::class)->render('menu', ['name' => 'primary']);
+    expect($menu2)->toContain('href="/cha-moi"')
+        ->and($menu2)->not->toContain('href="/cha"');
+
+    $xml = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+    expect($xml)->toContain('/cha-moi')
+        ->and($xml)->not->toContain('/cha"');
+});

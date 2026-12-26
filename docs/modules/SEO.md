@@ -24,7 +24,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] SEO-AC02: no draft/private/noindex URL in sitemap
 - [x] SEO-AC03: canonical host safe
 - [x] SEO-AC04: JSON-LD escaped and truthful
-- [ ] SEO-AC05: changed slug updates menu/breadcrumb/sitemap
+- [x] SEO-AC05: changed slug updates menu/breadcrumb/sitemap
 - [x] SEO-AC06: repeated metadata flags
 - [ ] SEO-AC07: external scans SSRF restricted
 

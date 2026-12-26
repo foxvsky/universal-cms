@@ -23,7 +23,13 @@
 @if(in_array($layout,['left','both']))<aside>@include('cms.widgets',['area'=>'left'])</aside>@endif
 <article class="content">
 @if($hero=app(\App\Cms\Media\MediaUrl::class)->url($s['hero_media_id']??null,'banner-desktop'))<picture>@if($heroMobile=app(\App\Cms\Media\MediaUrl::class)->url($s['hero_mobile_media_id']??null,'banner-mobile'))<source media="(max-width:640px)" srcset="{{ $heroMobile }}">@endif<img src="{{ $hero }}" alt="{{ $s['title'] }}"></picture>@endif
-<p class="muted"><a href="/">Trang chủ</a> / {{ $record->type==='product'?'Sản phẩm':($record->type==='post'?'Bài viết':'Trang') }}</p>
+@php($breadcrumbs = app(\App\Cms\Content\Breadcrumbs::class)->forPublished($record, $s))
+<nav class="muted breadcrumb" aria-label="Breadcrumb">
+@foreach($breadcrumbs as $i => $crumb)
+  @if($i > 0) / @endif
+  @if(!empty($crumb['url']) && $i < count($breadcrumbs) - 1)<a href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>@else<span>{{ $crumb['label'] }}</span>@endif
+@endforeach
+</nav>
 <h1>{{ $s['title'] }}</h1>
 @if(!empty($s['excerpt']))<p class="muted">{{ $s['excerpt'] }}</p>@endif
 @php($image=app(\App\Cms\Media\MediaUrl::class)->url($s['featured_media_id']??null,$record->type==='product'?'product-detail':'blog-cover'))
