@@ -19,7 +19,7 @@ Acceptance: [module spec](modules/CORE.md)
 ## ADMIN — Administration, RBAC, audit (V0.1, P0)
 
 - [x] ADMIN-F01 Users
-- [ ] ADMIN-F02 roles
+- [x] ADMIN-F02 roles (basic custom role CRUD/access evidenced)
 - [x] ADMIN-F03 permissions
 - [ ] ADMIN-F04 dashboard/admin widgets
 - [x] ADMIN-F05 email reset
@@ -27,7 +27,7 @@ Acceptance: [module spec](modules/CORE.md)
 - [ ] ADMIN-F07 sessions
 - [x] ADMIN-F08 lock/unlock
 - [x] ADMIN-F09 login history
-- [ ] ADMIN-F10 activity logs
+- [x] ADMIN-F10 activity logs (read-only list/access evidenced)
 - [ ] ADMIN-F11 notification center
 - [ ] ADMIN-F12 approval permissions
 

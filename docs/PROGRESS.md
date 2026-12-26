@@ -332,4 +332,17 @@ Status:
 - CORE-F09: PARTIAL only (version/config + doctor output + test). No full release-compatibility matrix/plugin API version contract.
 - Remaining SET F01-F09/F11 still open (grouped typed settings UI/features not fully implemented).
 
+## 2026-12-26 — ADMIN-F02/F10 roles + audit log evidence
+Environment: local Docker `lamp-php83`, DB test sqlite `:memory:`.
+
+Evidence:
+- `docker exec lamp-php83 ... php artisan test --filter=AdminAuditLogTest` => **PASS (3 tests, 6 assertions)**.
+- `docker exec lamp-php83 ... php artisan test --filter=AdminRoleManagementTest` => **PASS (2 tests, 7 assertions)**.
+
+Status:
+- ADMIN-F02: PASS (basic). Super admin can create custom role with assignable permissions; editor denied access.
+- ADMIN-F10: PASS (basic). Super admin can view audit list; editor denied; resource is read-only (no create).
+- Still open: ADMIN-F04/F06/F07/F11/F12, broader F01/F02 scope.
+
+
 
