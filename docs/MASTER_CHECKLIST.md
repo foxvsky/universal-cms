@@ -21,7 +21,7 @@ Acceptance: [module spec](modules/CORE.md)
 - [x] ADMIN-F01 Users
 - [x] ADMIN-F02 roles (basic custom role CRUD/access evidenced)
 - [x] ADMIN-F03 permissions
-- [ ] ADMIN-F04 dashboard/admin widgets
+- [x] ADMIN-F04 dashboard/admin widgets (basic widgets + permission gating evidenced)
 - [x] ADMIN-F05 email reset
 - [ ] ADMIN-F06 2FA
 - [ ] ADMIN-F07 sessions

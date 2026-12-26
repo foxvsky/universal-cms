@@ -342,7 +342,16 @@ Evidence:
 Status:
 - ADMIN-F02: PASS (basic). Super admin can create custom role with assignable permissions; editor denied access.
 - ADMIN-F10: PASS (basic). Super admin can view audit list; editor denied; resource is read-only (no create).
-- Still open: ADMIN-F04/F06/F07/F11/F12, broader F01/F02 scope.
+- Still open: ADMIN-F06/F07/F11/F12, broader F01/F02 scope.
+
+## 2026-12-26 — ADMIN-F04 dashboard widgets evidence
+Environment: local Docker `lamp-php83`, DB test sqlite `:memory:`.
+
+Evidence:
+- `docker exec lamp-php83 ... php artisan test --filter=AdminDashboardTest` => **PASS (3 tests, 8 assertions)**.
+
+Status:
+- ADMIN-F04: PASS (basic). Dashboard accessible to active admin; `CmsHealth` gated by `settings.read`; `SecurityHealth` gated to active super_admin; inactive user denied dashboard.
 
 
 
