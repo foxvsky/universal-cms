@@ -11,25 +11,48 @@ use Illuminate\Database\QueryException;
 final class ContentService {
     public function __construct(private UrlRegistry $urls,private HtmlSanitizer $sanitizer,private ContentDetails $details){}
     private function authorize(User $actor,string $ability): void {abort_unless($actor->allows($ability),403);}
+    private function wouldCreatePageCycle(?int $pageContentId, int $parentContentId): bool
+    {
+        if ($pageContentId !== null && $parentContentId === $pageContentId) return true;
+        $seen = $pageContentId !== null ? [$pageContentId] : [];
+        $cursor = $parentContentId;
+        while ($cursor !== null) {
+            $cid = (int) $cursor;
+            if (in_array($cid, $seen, true)) return true;
+            $seen[] = $cid;
+            $cursor = DB::table('pages')->where('content_id', $cid)->value('parent_id');
+            $cursor = $cursor !== null ? (int) $cursor : null;
+        }
+        return false;
+    }
+
     public function saveDraft(User $actor,string $type,array $data,?Content $record=null,?int $expectedVersion=null): Content {
         $this->authorize($actor,'content.write');
         abort_unless(app(TypeRegistry::class)->exists($type),404);
         $data['slug']=Str::slug(($data['slug']??'') ?: ($data['title']??''));
         if ($type!=='product') {unset($data['sku'],$data['price'],$data['sale_price'],$data['currency']);}
+        if ($type!=='page') {unset($data['parent_id']);}
         $v=Validator::make($data,[
             'title'=>'required|string|max:250','slug'=>'required|string|max:180','custom_path'=>'nullable|string|max:240','excerpt'=>'nullable|string|max:1000',
             'body'=>'nullable|string|max:500000','featured_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'gallery'=>'nullable|array|max:30','gallery.*'=>['integer','distinct',Rule::exists('media','id')->where('is_private',0)],
-            'hero_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'hero_mobile_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'related_ids'=>'nullable|array|max:24','related_ids.*'=>'integer|distinct|exists:contents,id','term_id'=>'nullable|exists:terms,id','sku'=>['nullable','string','max:100',Rule::unique('products','sku')->ignore($record?->id,'content_id')],'price'=>'nullable|numeric|min:0|max:999999999999999','sale_price'=>'nullable|numeric|min:0|max:999999999999999','currency'=>['nullable','string','size:3','regex:/^[A-Z]{3}$/'],
+            'hero_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'hero_mobile_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'related_ids'=>'nullable|array|max:24','related_ids.*'=>'integer|distinct|exists:contents,id','term_id'=>'nullable|exists:terms,id','parent_id'=>['nullable','integer',Rule::exists('contents','id')->where('type','page')],'sku'=>['nullable','string','max:100',Rule::unique('products','sku')->ignore($record?->id,'content_id')],'price'=>'nullable|numeric|min:0|max:999999999999999','sale_price'=>'nullable|numeric|min:0|max:999999999999999','currency'=>['nullable','string','size:3','regex:/^[A-Z]{3}$/'],
             'custom_fields'=>'nullable|array|max:100','blocks'=>'nullable|array|max:40','term_ids'=>'nullable|array|max:30','term_ids.*'=>'integer|distinct|exists:terms,id','locale'=>['nullable',Rule::in(['vi','en'])],'translation_group'=>'nullable|uuid','template_key'=>'nullable|exists:cms_templates,key','featured'=>'nullable|boolean','layout'=>['required',Rule::in(array_keys(config('cms.layouts')))],'seo_title'=>'nullable|string|max:250','seo_description'=>'nullable|string|max:1000','noindex'=>'nullable|boolean',
-        ])->after(function($validator) use ($type){
-            if ($type !== 'product') return;
-            $price = $validator->getData()['price'] ?? null;
-            $sale = $validator->getData()['sale_price'] ?? null;
-            if ($sale !== null && $price !== null && (float)$sale > (float)$price) {
-                $validator->errors()->add('sale_price', 'Giá khuyến mãi không được lớn hơn giá gốc.');
+        ])->after(function($validator) use ($type,$record){
+            if ($type === 'product') {
+                $price = $validator->getData()['price'] ?? null;
+                $sale = $validator->getData()['sale_price'] ?? null;
+                if ($sale !== null && $price !== null && (float)$sale > (float)$price) {
+                    $validator->errors()->add('sale_price', 'Giá khuyến mãi không được lớn hơn giá gốc.');
+                }
+                if ($sale !== null && $price === null) {
+                    $validator->errors()->add('sale_price', 'Cần nhập giá gốc khi có giá khuyến mãi.');
+                }
             }
-            if ($sale !== null && $price === null) {
-                $validator->errors()->add('sale_price', 'Cần nhập giá gốc khi có giá khuyến mãi.');
+            if ($type === 'page') {
+                $parentId = $validator->getData()['parent_id'] ?? null;
+                if ($parentId !== null && $this->wouldCreatePageCycle($record?->id, (int)$parentId)) {
+                    $validator->errors()->add('parent_id', 'Trang cha không hợp lệ (tạo vòng lặp).');
+                }
             }
         })->validate();
         $v['body']=$this->sanitizer->clean($v['body']??'');

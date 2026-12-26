@@ -23,6 +23,7 @@ abstract class ContentBaseResource extends Resource {
             TextInput::make('title')->label('Tiêu đề')->required()->maxLength(250),
             TextInput::make('slug')->label('Slug (để trống tự tạo)')->maxLength(180),
             Textarea::make('excerpt')->label('Mô tả ngắn')->maxLength(1000),
+            Select::make('parent_id')->label('Trang cha')->options(fn(?Content $record)=>Content::where('type','page')->when($record,fn($q)=>$q->whereKeyNot($record->id))->orderBy('title')->pluck('title','id'))->searchable()->nullable()->visible(static::contentType()==='page'),
             Select::make('term_id')->label('Danh mục / Tag')->options(fn()=>Term::orderBy('name')->pluck('name','id'))->searchable(),
             TextInput::make('sku')->label('SKU')->maxLength(100)->visible(static::contentType()==='product'),
             TextInput::make('price')->label('Giá')->numeric()->minValue(0)->visible(static::contentType()==='product'),

@@ -20,8 +20,8 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] PAGE-AC01: Page media stored by ID
-- [ ] PAGE-AC02: parent cycle blocked
+- [x] PAGE-AC01: Page media stored by ID
+- [x] PAGE-AC02: parent cycle blocked
 - [ ] PAGE-AC03: one homepage per locale
 - [ ] PAGE-AC04: unpublishing home requires safe fallback or replacement
 - [ ] PAGE-AC05: root route unique

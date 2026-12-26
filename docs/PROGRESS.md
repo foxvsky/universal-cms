@@ -15,7 +15,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | TAX | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine/data level; no rendered breadcrumb UI yet). Term SEO/media/layout/arbitrary taxonomy/relations semantics still open. |
 | PRODUCT | V0.3 | PARTIAL | AC01-AC04 evidenced 2026-12-26. AC05/AC06 open. |
 | BLOG | V0.3 | PARTIAL | AC02/AC04/AC05 evidenced 2026-12-26. AC01/AC03 open. |
-| PAGE | V0.3 | NOT_STARTED | — |
+| PAGE | V0.3 | PARTIAL | AC01/AC02 evidenced 2026-12-26. AC03-AC06 open. |
 | ROUTE | V0.4 | NOT_STARTED | — |
 | SEO | V0.4 | NOT_STARTED | — |
 | THEME | V0.5 | NOT_STARTED | — |
@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **144 passed / 564 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `eec67a1` BLOG AC02/AC04/AC05 evidence, `3e02df8` PRODUCT AC02 sale/currency validation, `dd178f2` PRODUCT AC01/AC03/AC04, `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **146 passed / 575 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): (PAGE slice follows), `eec67a1` BLOG AC02/AC04/AC05 evidence, `3e02df8` PRODUCT AC02 sale/currency validation, `dd178f2` PRODUCT AC01/AC03/AC04, `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -213,3 +213,6 @@ AC02 evidence. Migration `2026_01_17_000001_add_sale_price_to_products.php` adds
 
 ## BLOG slice 1: draft visibility/related/restore evidence (2026-12-26)
 PARTIAL (first BLOG slice). Evidence-only (no production code change): `tests/Feature/BlogTest.php` (3 cases) covers AC02 draft post not listed in public QueryEngine, AC04 hidden related items excluded, AC05 restore old post revision. Full suite: 144 passed / 564 assertions in container `lamp-php83`. Ticked BLOG-AC02/AC04/AC05. Not done: AC01 canonical/meta/Article schema (SEO phase dependency), AC03 TOC IDs unique (no TOC implementation).
+
+## PAGE slice 1: media IDs + parent cycle guard (2026-12-26)
+PARTIAL (first PAGE slice). AC01 evidence: page media refs (featured/hero/hero_mobile/gallery) stored as IDs in content/detail/snapshot. AC02: migration `2026_01_17_000002_add_parent_id_to_pages.php` adds `pages.parent_id` FK to contents (nullable, nullOnDelete); `ContentService` validates page parent exists as page content and rejects self/ancestor cycles; `ContentDetails`/`Page` model carry `parent_id`; ContentBaseResource exposes parent selector for page forms. Tests: `tests/Feature/PageTest.php` (2 cases). Full suite: 146 passed / 575 assertions in container `lamp-php83`. Ticked PAGE-AC01/AC02. Not done: AC03 homepage per locale, AC04 unpublish home fallback, AC05 root route unique, AC06 layout verified.
