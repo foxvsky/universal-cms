@@ -12,7 +12,7 @@ Artisan::command('cms:install',function(){
         // Single installer process; operator must not run concurrent installations.
         if(User::exists())throw new RuntimeException('Already installed');
         User::create($validated+['role'=>'super_admin','active'=>true]);
-        foreach(['site.name'=>'Universal CMS','site.description'=>'','site.footer'=>'Universal CMS','site.hotline'=>'','url.product'=>'/san-pham/{slug}','url.post'=>'/tin-tuc/{slug}','url.page'=>'/{slug}','media.cdn_url'=>''] as $key=>$value) Setting::firstOrCreate(['key'=>$key],['value'=>$value]);
+        foreach(\App\Cms\Core\Settings::defaults() as $key=>$value) Setting::firstOrCreate(['key'=>$key],['value'=>$value]);
         foreach(config('cms.presets') as $key=>[$width,$height]) MediaPreset::firstOrCreate(['key'=>$key],['width'=>$width,'height'=>$height,'mode'=>'cover','quality'=>85]);
         Menu::firstOrCreate(['key'=>'primary'],['name'=>'Menu chính','items'=>[['label'=>'Trang chủ','path'=>'/'],['label'=>'Tìm kiếm','path'=>'/search']]]);
     });

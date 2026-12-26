@@ -22,4 +22,13 @@ final class Settings {
         if (!in_array($key,['site.name','site.description','site.hotline','site.footer'],true)) return '';
         return (string)self::get($key,'');
     }
+    public static function defaults(): array {
+        return ['site.name'=>'Universal CMS','site.description'=>'','site.footer'=>'Universal CMS','site.hotline'=>'','url.product'=>'/san-pham/{slug}','url.post'=>'/tin-tuc/{slug}','url.page'=>'/{slug}','media.cdn_url'=>''];
+    }
+    public static function reset(string $key): void {
+        $default=self::defaults()[$key]??null;
+        if($default===null)throw new \RuntimeException('Unknown setting: '.$key);
+        $row=Setting::query()->where('key',$key)->first();
+        if($row)$row->update(['value'=>$default]);
+    }
 }
