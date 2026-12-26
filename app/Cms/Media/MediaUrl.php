@@ -49,6 +49,27 @@ final class MediaUrl {
     }
     return $parts?implode(', ',$parts):null;
  }
+ /**
+  * Thumbnail-only URL for pickers: resolves the generated variant (optionally
+  * generating it on demand) and never falls back to the original/full-size file.
+  * Returns null when no thumbnail preset exists or generation is unavailable,
+  * so callers show a placeholder instead of loading the original.
+  */
+ public function thumbnailUrl(Media $m,string $preset='admin-thumb',bool $ensure=false): ?string {
+    $p=MediaPreset::where('key',$preset)->first();
+    if(!$p) return null;
+    $sig=app(ThumbnailService::class)->signature($m,$p);
+    $variant=MediaVariant::where(['media_id'=>$m->id,'preset'=>$preset,'signature'=>$sig])->first();
+    if(!$variant && $ensure){
+        try { $variant=app(ThumbnailService::class)->generate($m,$p); } catch (\Throwable) { return null; }
+    }
+    if(!$variant) return null;
+    if($m->is_private){
+        // Authorized app route serving the variant file; never a public/CDN URL.
+        return route('cms.media',['uuid'=>$m->uuid,'variant'=>$variant->id]);
+    }
+    return $this->url($m->id,$preset);
+ }
  public function signedUrl(Media $m,int $minutes=15): ?string {
     if (!$m->is_private) return $this->url($m->id);
     if ($m->disk==='local') {

@@ -59,6 +59,8 @@ it('picker labels include an escaped thumbnail', function () {
     $m = app(MediaManager::class);
     $media = reuseMedia($actor, $m, 'thumb.png');
     $media->forceFill(['name' => '<script>alert(1)</script>'])->save();
+    $preset = \App\Models\MediaPreset::create(['key' => 'admin-thumb', 'width' => 150, 'height' => 150, 'mode' => 'cover', 'quality' => 85, 'format' => 'auto', 'auto' => true]);
+    app(\App\Cms\Media\ThumbnailService::class)->generate($media->fresh(), $preset);
     $label = Fields::pickerLabel($media->fresh());
     expect((string) $label)->toContain('<img')
         ->and((string) $label)->not->toContain('<script>alert(1)</script>')

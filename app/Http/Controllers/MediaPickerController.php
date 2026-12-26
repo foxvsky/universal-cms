@@ -11,7 +11,9 @@ class MediaPickerController {
             'id' => $m->id,
             'name' => $m->name,
             'title' => $m->title,
-            'thumb' => $m->is_private ? null : app(MediaUrl::class)->url($m->id, 'admin-thumb'),
+            // Picker grids must only ever load thumbnails, never originals:
+            // generate the admin-thumb variant on demand, otherwise placeholder (null).
+            'thumb' => app(MediaUrl::class)->thumbnailUrl($m, 'admin-thumb', true),
             'folder_id' => $m->folder_id,
             'folder_name' => $m->folder?->name,
         ];

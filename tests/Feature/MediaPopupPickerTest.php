@@ -29,6 +29,7 @@ it('popup search endpoint returns authorized paginated thumbnails with folders',
     $actor = popupActor('editor');
     $other = popupActor('editor');
     $m = app(MediaManager::class);
+    \App\Models\MediaPreset::create(['key' => 'admin-thumb', 'width' => 150, 'height' => 150, 'mode' => 'cover', 'quality' => 85, 'format' => 'auto', 'auto' => true]);
     $folder = $m->createFolder($actor, 'Album A');
     popupIngest($actor, $m, 'mot.png', $folder->id, false, 'Biển xanh');
     popupIngest($actor, $m, 'hai.png', null, false);
@@ -38,7 +39,7 @@ it('popup search endpoint returns authorized paginated thumbnails with folders',
     $res->assertOk()
         ->assertJsonPath('meta.total', 2)
         ->assertJsonPath('meta.last_page', 2)
-        ->assertJsonPath('data.0.thumb', fn ($v) => is_string($v) && $v !== '');
+        ->assertJsonPath('data.0.thumb', fn ($v) => is_string($v) && $v !== '' && !str_contains($v, '/original'));
     $ids = collect($res->json('data'))->pluck('id');
     expect($ids)->not->toContain(Media::where('name', 'rieng.png')->value('id'));
 
@@ -76,4 +77,32 @@ it('editor form renders the popup picker field', function () {
     expect($field)->toBeInstanceOf(\App\Filament\Forms\Components\MediaPickerField::class)
         ->and($field->isMultiple())->toBeTrue();
     $this->actingAs($admin)->get('/admin/posts/create')->assertOk()->assertSee('data-media-picker', false);
+});
+
+it('picker search only serves thumbnails: generates on demand or returns a null placeholder', function () {
+    Storage::fake('local');
+    $actor = popupActor('editor');
+    $m = app(MediaManager::class);
+    $media = popupIngest($actor, $m, 'no-preset.png');
+
+    // No admin-thumb preset exists yet: thumb must be null (placeholder), never the original.
+    $res = $this->actingAs($actor)->getJson('/media-picker/search?q=no-preset');
+    $res->assertOk()->assertJsonPath('data.0.thumb', null);
+    expect(\App\Models\MediaVariant::where('media_id', $media->id)->count())->toBe(0);
+
+    // With the preset registered the endpoint generates the thumbnail on demand.
+    \App\Models\MediaPreset::create(['key' => 'admin-thumb', 'width' => 150, 'height' => 150, 'mode' => 'cover', 'quality' => 85, 'format' => 'auto', 'auto' => true]);
+    $res2 = $this->actingAs($actor)->getJson('/media-picker/search?q=no-preset');
+    $res2->assertOk();
+    $thumb = $res2->json('data.0.thumb');
+    $variant = \App\Models\MediaVariant::where('media_id', $media->id)->first();
+    expect($thumb)->toBeString()->and($thumb)->not->toContain('/original')
+        ->and($variant)->not->toBeNull()
+        ->and($variant->width)->toBeLessThanOrEqual(150)
+        ->and(Storage::disk('local')->exists($variant->path))->toBeTrue();
+
+    // Second search reuses the same generated variant (no duplicate generation).
+    $res3 = $this->actingAs($actor)->getJson('/media-picker/search?q=no-preset');
+    expect($res3->json('data.0.thumb'))->toBe($thumb)
+        ->and(\App\Models\MediaVariant::where('media_id', $media->id)->count())->toBe(1);
 });

@@ -7,7 +7,7 @@ use Filament\Forms\Components\Builder\Block;
 final class Fields {
  /** Picker option label with a small thumbnail; all dynamic text is escaped. */
  public static function pickerLabel(Media $m):\Illuminate\Support\HtmlString {
-    $thumb=app(\App\Cms\Media\MediaUrl::class)->url($m->id,'admin-thumb');
+    $thumb=app(\App\Cms\Media\MediaUrl::class)->thumbnailUrl($m,'admin-thumb',false);
     $img=$thumb?'<img src="'.e($thumb).'" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">':'';
     $text=$m->name.($m->folder?' — '.$m->folder->name:'');
     return new \Illuminate\Support\HtmlString($img.e($text));

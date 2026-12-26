@@ -22,7 +22,12 @@
             <span class="flex items-center gap-1.5 overflow-hidden">
                 @foreach($selectedMedia as $i => $media)
                     @if($i < 3)
-                        <img src="{{ app(\App\Cms\Media\MediaUrl::class)->url($media->id, 'admin-thumb') }}" alt="" class="h-7 w-7 rounded object-cover" loading="lazy">
+                        @php($thumbSrc = app(\App\Cms\Media\MediaUrl::class)->thumbnailUrl($media, 'admin-thumb', false))
+                        @if($thumbSrc)
+                            <img src="{{ $thumbSrc }}" alt="" class="h-7 w-7 rounded object-cover" loading="lazy">
+                        @else
+                            <span class="flex h-7 w-7 items-center justify-center rounded bg-gray-200 text-[10px] text-gray-500 dark:bg-gray-700">IMG</span>
+                        @endif
                     @endif
                 @endforeach
                 <span class="truncate text-sm">{{ collect($selectedMedia)->pluck('name')->implode(', ') }}</span>
@@ -72,7 +77,7 @@
                                 :class="draft.includes(item.id) ? 'border-primary-500 ring-2 ring-primary-500' : 'border-gray-200 dark:border-gray-700'"
                             >
                                 <span class="block aspect-square bg-gray-100 dark:bg-gray-800">
-                                    <img x-show="item.thumb" :src="item.thumb" :alt="item.name" loading="lazy" class="h-full w-full object-cover">
+                                    <img x-show="item.thumb" :src="item.thumb" :alt="item.name" loading="lazy" class="h-full w-full object-cover" x-on:error="$el.style.display='none'">
                                     <span x-show="!item.thumb" class="flex h-full items-center justify-center text-xs text-gray-400">Không có ảnh xem trước</span>
                                 </span>
                                 <span class="block truncate px-2 py-1 text-xs" x-text="item.name"></span>
