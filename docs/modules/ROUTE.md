@@ -25,7 +25,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] ROUTE-AC02: admin/API routes reserved
 - [x] ROUTE-AC03: encoded traversal rejected
 - [x] ROUTE-AC04: old slug 301 to current canonical after multiple renames
-- [ ] ROUTE-AC05: loop/chain audited
+- [x] ROUTE-AC05: loop/chain audited
 - [x] ROUTE-AC06: 404 aggregate safe
 - [ ] ROUTE-AC07: bulk collision aborts without partial publish
 

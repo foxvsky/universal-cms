@@ -76,3 +76,26 @@ it('aggregates 404s safely (AC06)', function () {
     $this->get('/'.str_repeat('a', 200))->assertNotFound();
     expect(DB::table('cms_404_logs')->count())->toBe(1);
 });
+
+it('avoids redirect loops/chains by resolving directly to canonical (AC05)', function () {
+    $actor = routeActor();
+    $svc = app(ContentService::class);
+
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Chain', 'slug' => 'v1', 'layout' => 'boxed', 'body' => '<p>x</p>', 'locale' => 'vi']);
+    $svc->publish($actor, $page);
+    foreach (['v2', 'v3', 'v4'] as $slug) {
+        $page = $svc->saveDraft($actor, 'page', ['title' => 'Chain', 'slug' => $slug, 'layout' => 'boxed', 'body' => '<p>x</p>', 'locale' => 'vi'], $page->fresh(), $page->fresh()->lock_version);
+        $svc->publish($actor, $page->fresh());
+    }
+
+    // Every historical path is a single-hop redirect to final canonical.
+    foreach (['/v1', '/v2', '/v3'] as $old) {
+        $res = $this->get($old);
+        $res->assertRedirect('/v4');
+        expect($res->headers->get('Location'))->toBe(url('/v4'));
+    }
+    $this->get('/v4')->assertOk();
+
+    // No self-redirect / no extra route rows pointing elsewhere.
+    expect(\App\Models\UrlRoute::where('content_id', $page->id)->where('canonical', true)->count())->toBe(1);
+});
