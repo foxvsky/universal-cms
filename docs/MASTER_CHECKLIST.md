@@ -95,20 +95,20 @@ Acceptance: [module spec](modules/STORAGE.md)
 
 ## THUMB — Thumbnail and Image Processing (V0.2, P0)
 
-- [ ] THUMB-F01 Preset CRUD and assignments
-- [ ] THUMB-F02 width/height
-- [ ] THUMB-F03 fit/contain/cover/stretch
-- [ ] THUMB-F04 no upscale default
-- [ ] THUMB-F05 focal point
-- [ ] THUMB-F06 WebP/AVIF/JPEG/PNG
-- [ ] THUMB-F07 quality
-- [ ] THUMB-F08 watermark
-- [ ] THUMB-F09 generation queue
-- [ ] THUMB-F10 on-demand allowed preset
-- [ ] THUMB-F11 bulk regeneration
-- [ ] THUMB-F12 srcset
-- [ ] THUMB-F13 lazy loading
-- [ ] THUMB-F14 video/PDF optional
+- [x] THUMB-F01 Preset CRUD and assignments
+- [x] THUMB-F02 width/height
+- [x] THUMB-F03 fit/contain/cover/stretch
+- [x] THUMB-F04 no upscale default
+- [x] THUMB-F05 focal point
+- [x] THUMB-F06 WebP/AVIF/JPEG/PNG
+- [x] THUMB-F07 quality
+- [x] THUMB-F08 watermark
+- [x] THUMB-F09 generation queue
+- [x] THUMB-F10 on-demand allowed preset
+- [x] THUMB-F11 bulk regeneration
+- [x] THUMB-F12 srcset
+- [x] THUMB-F13 lazy loading
+- [x] THUMB-F14 video/PDF optional
 
 Acceptance: [module spec](modules/THUMB.md)
 

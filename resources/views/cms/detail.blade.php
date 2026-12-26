@@ -27,7 +27,7 @@
 <h1>{{ $s['title'] }}</h1>
 @if(!empty($s['excerpt']))<p class="muted">{{ $s['excerpt'] }}</p>@endif
 @php($image=app(\App\Cms\Media\MediaUrl::class)->url($s['featured_media_id']??null,$record->type==='product'?'product-detail':'blog-cover'))
-@if($image)<img src="{{ $image }}" alt="{{ $s['title'] }}" width="960" style="margin:20px 0">@endif
+@if($image)@php($srcset=app(\App\Cms\Media\MediaUrl::class)->srcset($s['featured_media_id']??null,['admin-thumb','product-card','product-detail','blog-cover']))<img loading="lazy" @if($srcset)srcset="{{ $srcset }}" sizes="(max-width: 768px) 100vw, 960px" @endif src="{{ $image }}" alt="{{ $s['title'] }}" width="960" style="margin:20px 0">@endif
 @if($record->type==='product' && $record->price!==null)<p class="price text-xl">{{ number_format((float)$record->price,0,',','.') }} ₫</p>@endif
 @if(!empty($s['gallery']))<div class="gallery">@foreach($s['gallery'] as $id) @if($src=app(\App\Cms\Media\MediaUrl::class)->url((int)$id,'product-card'))<img src="{{ $src }}" loading="lazy" alt="{{ $s['title'] }}">@endif @endforeach</div>@endif
 @include('cms.widgets',['area'=>'before-content'])<div class="content-body">{!! $body !!}</div>@include('cms.widgets',['area'=>'after-content'])

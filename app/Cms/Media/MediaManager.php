@@ -53,7 +53,7 @@ final class MediaManager
 
     private function dispatchThumbnails(Media $media): void
     {
-        if (!$media->is_private) foreach (MediaPreset::all() as $preset) GenerateThumbnail::dispatch($media->id,$preset->id)->afterCommit();
+        if (!$media->is_private) foreach (MediaPreset::where('auto', true)->get() as $preset) GenerateThumbnail::dispatch($media->id,$preset->id,$media->sha256,(int)($preset->version ?? 1))->afterCommit();
     }
 
     public function ingest(User $user, string $staged, string $name, ?string $alt, bool $private = false, ?int $folderId = null, ?string $caption = null, ?string $title = null): Media

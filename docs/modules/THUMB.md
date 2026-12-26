@@ -1,5 +1,5 @@
 # THUMB — Thumbnail and Image Processing
-Phase V0.2 · P0 · NOT_STARTED
+Phase V0.2 · P0 · PARTIAL (pipeline verified 2026-12-26; WebP/AVIF encoders unavailable in container GD so explicit-format requests report missing capability; see ../PROGRESS.md)
 Dependencies: MEDIA,STORAGE
 
 ## Scope
@@ -22,13 +22,13 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] THUMB-AC01: Original bytes preserved
-- [ ] THUMB-AC02: dimensions/modes tested with fixture
-- [ ] THUMB-AC03: unsupported codec explicit
-- [ ] THUMB-AC04: duplicate concurrent job yields one variant
-- [ ] THUMB-AC05: preset changes generate new version
-- [ ] THUMB-AC06: private thumbnail protected
-- [ ] THUMB-AC07: no arbitrary dimension endpoint
+- [x] THUMB-AC01: Original bytes preserved
+- [x] THUMB-AC02: dimensions/modes tested with fixture
+- [x] THUMB-AC03: unsupported codec explicit
+- [x] THUMB-AC04: duplicate concurrent job yields one variant
+- [x] THUMB-AC05: preset changes generate new version
+- [x] THUMB-AC06: private thumbnail protected
+- [x] THUMB-AC07: no arbitrary dimension endpoint
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

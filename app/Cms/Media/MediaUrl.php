@@ -35,6 +35,20 @@ final class MediaUrl {
   * URL for private media: the authorized app route for local storage, a short-lived
   * signed URL for remote disks. Never a CDN/public URL (no public fallback).
   */
+ /** srcset built only from already-generated variants of allowed presets. */
+ public function srcset(?int $id,array $presetKeys): ?string {
+    if(!$id || !($m=Media::find($id)) || $m->is_private) return null;
+    $parts=[];
+    foreach(array_unique($presetKeys) as $key){
+        $p=MediaPreset::where('key',$key)->first();
+        if(!$p) continue;
+        $sig=app(ThumbnailService::class)->signature($m,$p);
+        if(!MediaVariant::where(['media_id'=>$id,'preset'=>$key,'signature'=>$sig])->exists()) continue;
+        $url=$this->url($id,$key);
+        if($url) $parts[]=$url.' '.((int)$p->width).'w';
+    }
+    return $parts?implode(', ',$parts):null;
+ }
  public function signedUrl(Media $m,int $minutes=15): ?string {
     if (!$m->is_private) return $this->url($m->id);
     if ($m->disk==='local') {
