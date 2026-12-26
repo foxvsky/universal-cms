@@ -30,7 +30,18 @@
 @if($image)@php($srcset=app(\App\Cms\Media\MediaUrl::class)->srcset($s['featured_media_id']??null,['admin-thumb','product-card','product-detail','blog-cover']))<img loading="lazy" @if($srcset)srcset="{{ $srcset }}" sizes="(max-width: 768px) 100vw, 960px" @endif src="{{ $image }}" alt="{{ $s['title'] }}" width="960" style="margin:20px 0">@endif
 @if($record->type==='product' && $record->price!==null)<p class="price text-xl">{{ number_format((float)$record->price,0,',','.') }} ₫</p>@endif
 @if(!empty($s['gallery']))<div class="gallery">@foreach($s['gallery'] as $id) @if($src=app(\App\Cms\Media\MediaUrl::class)->url((int)$id,'product-card'))<img src="{{ $src }}" loading="lazy" alt="{{ $s['title'] }}">@endif @endforeach</div>@endif
-@include('cms.widgets',['area'=>'before-content'])<div class="content-body">{!! $body !!}</div>@include('cms.widgets',['area'=>'after-content'])
+@include('cms.widgets',['area'=>'before-content'])
+@if(!empty($toc))
+<nav class="toc" aria-label="Mục lục">
+  <strong>Mục lục</strong>
+  <ul>
+    @foreach($toc as $item)
+      <li class="toc-level-{{ (int)($item['level'] ?? 2) }}"><a href="#{{ $item['id'] }}">{{ $item['text'] }}</a></li>
+    @endforeach
+  </ul>
+</nav>
+@endif
+<div class="content-body">{!! $body !!}</div>@include('cms.widgets',['area'=>'after-content'])
 @php($related=app(\App\Cms\Content\QueryEngine::class)->related($record))
 @if($related->isNotEmpty())<section class="section"><h2 class="section-heading">Nội dung liên quan</h2>@include('cms.cards',['records'=>$related])</section>@endif
 </article>

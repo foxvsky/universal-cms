@@ -17,6 +17,12 @@ class ContentPreviewController {
     ]);
     $blocks=app(BlockEngine::class)->render($snapshot['template_blocks']??[],$snapshot).app(BlockEngine::class)->render($snapshot['blocks']??[],$snapshot);
     $body=app(ShortcodeRenderer::class)->render($snapshot['body']??'').$blocks;
-    return response(view('cms.detail',['record'=>$record,'s'=>$snapshot,'body'=>$body,'canonical'=>'/preview']),200,['X-Robots-Tag'=>'noindex, nofollow','Cache-Control'=>'private, no-store']);
+    $toc = [];
+    if ($record->type === 'post') {
+        $built = app(\App\Cms\Content\TableOfContents::class)->build($body);
+        $body = $built['html'];
+        $toc = $built['items'];
+    }
+    return response(view('cms.detail',['record'=>$record,'s'=>$snapshot,'body'=>$body,'toc'=>$toc,'canonical'=>'/preview']),200,['X-Robots-Tag'=>'noindex, nofollow','Cache-Control'=>'private, no-store']);
  }
 }

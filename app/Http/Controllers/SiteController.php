@@ -23,7 +23,13 @@ class SiteController {
     // Revoked field visibility must take effect without exposing an old public snapshot.
     $snapshot['custom_fields']=app(\App\Cms\Content\FieldEngine::class)->publicValues($record->type,$snapshot['custom_fields']??[]);
     $blocks=app(\App\Cms\Rendering\BlockEngine::class)->render($snapshot['template_blocks']??[],$snapshot).app(\App\Cms\Rendering\BlockEngine::class)->render($snapshot['blocks']??[],$snapshot);
-    return view('cms.detail',['record'=>$record,'s'=>$snapshot,'body'=>app(ShortcodeRenderer::class)->render($snapshot['body']??'').$blocks,'canonical'=>$canonical]);
+    $body = app(ShortcodeRenderer::class)->render($snapshot['body']??'').$blocks;
+    $toc = ['html' => $body, 'items' => []];
+    if ($record->type === 'post') {
+        $toc = app(\App\Cms\Content\TableOfContents::class)->build($body);
+        $body = $toc['html'];
+    }
+    return view('cms.detail',['record'=>$record,'s'=>$snapshot,'body'=>$body,'toc'=>$toc['items'] ?? [],'canonical'=>$canonical]);
  }
  public function catalog(string $type){
     $data=request()->validate(['term'=>'nullable|integer','order'=>'nullable|in:latest,featured,name,price_asc','locale'=>'nullable|in:vi,en','fields'=>'nullable|array|max:10','fields.*'=>'nullable|string|max:191']);

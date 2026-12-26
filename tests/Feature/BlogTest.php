@@ -84,3 +84,25 @@ it('generates unique TOC IDs for headings (AC03)', function () {
         ->and($result['html'])->toContain('id="gioi-thieu-2"')
         ->and($result['html'])->toContain('id="chi-tiet-2"');
 });
+
+it('renders TOC with unique anchors on public post page (AC03)', function () {
+    $actor = blogActor();
+    $svc = app(ContentService::class);
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'TOC Post', 'slug' => 'toc-post', 'layout' => 'boxed',
+        'body' => '<h2>Giới thiệu</h2><p>A</p><h2>Giới thiệu</h2><p>B</p><h3>Chi tiết</h3>',
+    ]);
+    $svc->publish($actor, $post);
+
+    $path = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($post->id);
+    expect($path)->not->toBeNull();
+
+    $res = $this->get($path);
+    $res->assertOk();
+    $html = (string) $res->getContent();
+    expect($html)->toContain('class="toc"')
+        ->and($html)->toContain('href="#gioi-thieu"')
+        ->and($html)->toContain('href="#gioi-thieu-2"')
+        ->and($html)->toContain('id="gioi-thieu-2"')
+        ->and($html)->toContain('id="chi-tiet"');
+});
