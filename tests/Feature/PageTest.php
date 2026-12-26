@@ -201,3 +201,15 @@ it('renders full-width and sidebar page layouts (AC06)', function () {
         ->and($blankHtml)->not->toContain('site-header')
         ->and($blankHtml)->not->toContain('site-footer');
 });
+
+it('shows parent page on page list (hierarchy)', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+    $parent = $svc->saveDraft($actor, 'page', ['title' => 'Trang cha', 'slug' => 'trang-cha', 'layout' => 'boxed', 'body' => '<p>cha</p>']);
+    $child = $svc->saveDraft($actor, 'page', ['title' => 'Trang con', 'slug' => 'trang-con', 'layout' => 'boxed', 'body' => '<p>con</p>', 'parent_id' => $parent->id]);
+
+    $this->actingAs($actor)->get('/admin/pages')
+        ->assertOk()
+        ->assertSee('Trang con')
+        ->assertSee('Cha: Trang cha');
+});

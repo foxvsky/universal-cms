@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 abstract class ContentBaseResource extends Resource {
  protected static ?string $model=Content::class;
  public static function contentType():string {return 'page';}
- public static function getEloquentQuery():Builder {return static::contentType()==='custom'?parent::getEloquentQuery()->whereNotIn('type',['product','post','page']):parent::getEloquentQuery()->where('type',static::contentType());}
+ public static function getEloquentQuery():Builder {return static::contentType()==='custom'?parent::getEloquentQuery()->whereNotIn('contents.type',['product','post','page']):parent::getEloquentQuery()->where('contents.type',static::contentType());}
  public static function form(Schema $schema):Schema {
     return $schema->components([Tabs::make('Nội dung')->tabs([
         Tabs\Tab::make('Thông tin')->schema([
