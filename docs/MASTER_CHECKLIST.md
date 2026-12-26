@@ -5,7 +5,7 @@ Unchecked = NOT_STARTED, partial, or not yet verified. Ticked items have dated e
 ## CORE — CMS Kernel, Registry, Hooks, Installer, SDK (V0.1, P0)
 
 - [x] CORE-F01 Module manifest
-- [ ] CORE-F02 version/dependency
+- [x] CORE-F02 version/dependency
 - [ ] CORE-F03 feature flags
 - [x] CORE-F04 registry
 - [ ] CORE-F05 events/outbox

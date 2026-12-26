@@ -104,3 +104,6 @@ PARTIAL. `ExtensionRegistry` now covered by unit tests: registers components fro
 
 ## SET-F10/SET-AC04 evidence: content transfer (2026-12-26)
 PARTIAL. `tests/Feature/ContentTransferTest.php` (1 case) verifies export schema/items, import with apply creates a draft, and export JSON contains no password/sensitive payload. Known limitation: import(apply=false) does not roll back because saveDraft commits its own transaction (nested transaction limitation), so dry-run is not truly atomic. SET-F10 and SET-AC04 ticked in docs/MASTER_CHECKLIST.md and docs/modules/SET.md.
+
+## CORE-F02: version constraints for dependencies (2026-12-26)
+PARTIAL. `composer.json` declares version constraints for all runtime/dev dependencies (php ^8.3, laravel/framework ^12.0, filament/filament ^4.0, league/flysystem-aws-s3-v3 ^3.0, ezyang/htmlpurifier ^4.18, pest ^3.8, larastan ^3.0, etc.). `composer validate` passes (only cosmetic license warning). `composer.lock` resolved versions verified (e.g. filament/actions 4.17.7, ezyang/htmlpurifier 4.19.1). CORE-F02 ticked in docs/MASTER_CHECKLIST.md.
