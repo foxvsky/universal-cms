@@ -1,5 +1,5 @@
 # SET — Typed System Settings
-Phase V0.1 · P0 · PARTIAL (SET-AC01/02/05/06 verified 2026-12-26; see ../PROGRESS.md)
+Phase V0.1 · P0 · PARTIAL (SET-AC01/02/03/05/06 verified 2026-12-26; see ../PROGRESS.md)
 Dependencies: CORE,ADMIN
 
 ## Scope
@@ -34,7 +34,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 ## Acceptance
 - [x] SET-AC01: Invalid type rejected
 - [x] SET-AC02: reset uses default
-- [ ] SET-AC03: concurrent update 409
+- [x] SET-AC03: concurrent update 409
 - [ ] SET-AC04: sensitive value never in export/API/log
 - [x] SET-AC05: cached setting updates
 - [x] SET-AC06: DB/APP_KEY cannot edit from Admin

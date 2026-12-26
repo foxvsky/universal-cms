@@ -25,6 +25,15 @@ final class Settings {
     public static function defaults(): array {
         return ['site.name'=>'Universal CMS','site.description'=>'','site.footer'=>'Universal CMS','site.hotline'=>'','url.product'=>'/san-pham/{slug}','url.post'=>'/tin-tuc/{slug}','url.page'=>'/{slug}','media.cdn_url'=>''];
     }
+    public static function update(string $key, string $value, ?int $expectedVersion=null): Setting {
+        $row=Setting::query()->where('key',$key)->firstOrFail();
+        $current=(int)($row->version??0);
+        if($expectedVersion!==null&&$expectedVersion!==$current){
+            throw new \Symfony\Component\HttpKernel\Exception\HttpException(409,'Bản cập nhật đã thay đổi.');
+        }
+        $row->value=$value;$row->version=$current+1;$row->save();
+        return $row;
+    }
     public static function reset(string $key): void {
         $default=self::defaults()[$key]??null;
         if($default===null)throw new \RuntimeException('Unknown setting: '.$key);

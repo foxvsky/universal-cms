@@ -89,3 +89,6 @@ PARTIAL. Added Laravel Password broker routes: GET/POST `/forgot-password` (requ
 
 ## SET-AC02: setting reset to default (2026-12-26)
 PARTIAL. Added `App\Cms\Core\Settings::defaults()` (canonical default map, reused by `cms:install` in routes/console.php) and `Settings::reset(string $key)` which restores a setting row to its default; unknown key throws `RuntimeException`. Added a "Đặt lại mặc định" reset action on the SettingResource table row. Tests: `tests/Feature/SettingResetTest.php` (reset to default, unknown key rejected, defaults match installer values) 3 cases, all passing. Full suite in container: 43 passed / 150 assertions. SET-AC02 ticked in docs/modules/SET.md.
+
+## SET-AC03: versioned setting update (2026-12-26)
+PARTIAL. Migration `2026_01_05_000001_add_version_to_settings.php` adds `version` (default 0) to `settings`; `Setting` casts version as integer. `Settings::update(string $key, string $value, ?int $expectedVersion=null)` enforces version match (stale version throws `HttpException` 409 "Bản cập nhật đã thay đổi.") and bumps version on success. Tests: `tests/Feature/SettingVersionTest.php` (matching version updates and bumps; stale version throws 409) 2 cases, passing. Full suite in container: 45 passed / 152 assertions. SET-AC03 ticked in docs/modules/SET.md.
