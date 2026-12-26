@@ -53,22 +53,22 @@ Acceptance: [module spec](modules/SET.md)
 
 - [x] MEDIA-F01 Folders
 - [x] MEDIA-F02 multi upload
-- [ ] MEDIA-F03 search/filter
+- [x] MEDIA-F03 search/filter
 - [x] MEDIA-F04 media picker single/multiple
 - [ ] MEDIA-F05 clipboard/drop
 - [x] MEDIA-F06 metadata alt/caption/title
 - [x] MEDIA-F07 checksum duplicate detection
-- [ ] MEDIA-F08 crop/rotate/flip/focal point
+- [x] MEDIA-F08 crop/rotate/flip/focal point
 - [x] MEDIA-F09 replace
-- [ ] MEDIA-F10 visual thumbnail grid/list and folder navigation
+- [x] MEDIA-F10 visual thumbnail grid/list and folder navigation
 - [x] MEDIA-F11 upload multiple files without requiring a chosen filename
-- [ ] MEDIA-F12 guarded import from URL (SSRF-safe)
+- [x] MEDIA-F12 guarded import from URL (SSRF-safe)
 - [x] MEDIA-F13 editor-integrated single/multiple media picker
-- [ ] MEDIA-F14 trash/restore
-- [ ] MEDIA-F15 usage
-- [ ] MEDIA-F16 private download
-- [ ] MEDIA-F17 quota
-- [ ] MEDIA-F18 video poster/PDF preview optional
+- [x] MEDIA-F14 trash/restore
+- [x] MEDIA-F15 usage
+- [x] MEDIA-F16 private download
+- [x] MEDIA-F17 quota
+- [x] MEDIA-F18 video poster/PDF preview optional
 
 Acceptance: [module spec](modules/MEDIA.md)
 

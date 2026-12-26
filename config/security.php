@@ -11,5 +11,6 @@ return [
         'max_pixels' => 16_000_000,
         'max_side' => 8192,
         'attempts_per_minute' => 12,
+        'max_bytes_per_user' => (int) env('CMS_MEDIA_QUOTA_BYTES', 0), // 0 = unlimited
     ],
 ];
