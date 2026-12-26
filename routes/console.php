@@ -145,6 +145,28 @@ Artisan::command('cms:security:check', function () {
     return $failed?1:0;
 })->purpose('Check security configuration without printing credentials');
 
+Artisan::command('cms:demo:solar {action=install} {--apply} {--dry-run} {--apply-brand} {--replace} {--force}', function (string $action) {
+    $allowed = ['install','cleanup'];
+    if(!in_array($action,$allowed,true)){ $this->error('Action phải là install hoặc cleanup'); return 1; }
+    if(!app()->environment(['local','testing']) && !$this->option('force')){
+        $this->error('Chỉ chạy ở local/testing. Dùng --force nếu bạn hiểu rõ môi trường.');
+        return 1;
+    }
+    $apply = (bool)$this->option('apply');
+    $svc = app(\App\Cms\Demo\SolarDemoSeeder::class);
+    $manifest = storage_path('app/demo/solar-demo-manifest.json');
+    if($action==='install' && $this->option('replace') && file_exists($manifest)){
+        $svc->cleanup(true);
+        $this->info('Đã cleanup manifest cũ.');
+    }
+    $result = $action==='install'
+        ? $svc->install($apply, (bool)$this->option('apply-brand'))
+        : $svc->cleanup($apply);
+    $this->line(json_encode($result, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    if(!$apply) $this->warn('Dry-run: không ghi DB. Thêm --apply để thực thi.');
+    return 0;
+})->purpose('Create/remove Solar demo fixture safely (manifest-based)');
+
 Artisan::command('cms:security:prune-staged {--apply}', function () {
     $disk=\Illuminate\Support\Facades\Storage::disk('local');
     $count=0;

@@ -264,3 +264,35 @@ Small admin UI improvement (not full F23 tree CRUD): Page list shows parent titl
 
 ## ROUTE AC05 evidence (2026-12-26)
 Added test proving repeated slug renames produce single-hop 301 redirects directly to final canonical (no chain/loop) and only one canonical route row remains per content. Design note: UrlRoute rows resolve via content->canonical path, so loops/chains are structurally avoided; no separate redirect-manager table exists. Full suite: 172 passed / 733 assertions in container `lamp-php83`.
+
+## Solar demo vertical slice (2026-12-26) — PARTIAL
+Environment: local Docker `lamp-php83` / `lamp-mysql8`, DB `universal_cms` (dev). No migrate:fresh/reset. No production.
+
+Implemented:
+- `app/Cms/Demo/SolarDemoSeeder.php` + `routes/console.php` command `cms:demo:solar {install|cleanup} {--dry-run|--apply} {--apply-brand} {--replace}`. Manifest-based (`storage/app/demo/solar-demo-manifest.json`), local/testing guard, cleanup only manifest IDs.
+- Fixture Solar (marker `[Solar Demo]` / `solar-*`): 7 terms, 8 GD-generated local media, 5 products (1 draft), 3 posts (1 draft), 4 pages, 1 form `bao-gia-solar`, 1 slider `homepage-slider`, primary menu updated. Brand settings applied on local dev.
+- UI refresh: `resources/views/cms/layout.blade.php`, `home.blade.php`, `cards.blade.php`, `resources/css/app.css` (mobile-first Solar styling, nav toggle, CTA, responsive grids). Assets built (`npm run build`).
+
+Tests/evidence:
+- `docker exec lamp-php83 ... php artisan test --filter=SolarDemoTest` => PASS (2 tests, 33 assertions) after fixes (block type form, media cleanup, manifest isolation).
+- `php artisan cms:demo:solar install --dry-run` => OK.
+- `php artisan cms:demo:solar install --apply --apply-brand` => applied on local dev DB (manifest counts: media 8, terms 7, contents 12, forms 1, sliders 1, menus 1).
+- `npm run build` => PASS.
+- `php artisan test --filter=SolarDemoTest` (after form test added) => PASS (3 tests, 36 assertions).
+- HTTP smoke (Host: universal-cms.local, in-container): `/`, `/catalog/product`, `/catalog/post`, `/solar-gioi-thieu`, `/solar-giai-phap`, `/solar-du-an-thuc-te`, `/solar-lien-he-bao-gia`, `/forms/bao-gia-solar`, `/search?q=solar` => all 200.
+- Headless Chrome screenshots: `storage/app/demo/solar-screenshots/` (mobile 390 / tablet 768 / desktop 1366).
+- Full suite: `docker exec lamp-php83 ... php artisan test` => **175 passed / 769 assertions**.
+
+AC status:
+- SOLAR-DEMO-AC01: PARTIAL/PASS local dev. Fixture identifiable + manifest cleanup command + test; applied local dev.
+- SOLAR-DEMO-AC02: PASS (automated). Draft product/post not published; public catalog does not show draft titles.
+- SOLAR-DEMO-AC03: PASS for implemented areas. Home/catalog product+detail/catalog post+detail/pages Solar use real CMS routes/data. No checkout/payment.
+- SOLAR-DEMO-AC04: PARTIAL. Menu/slider/media/taxonomy/SEO/canonical/query used; form CTA real. Widgets not populated; no dedicated blog route (uses catalog/post); no browser-verified slider interaction beyond render.
+- SOLAR-DEMO-AC05: PARTIAL/PASS (automated smoke). Responsive/mobile-first CSS/layout implemented and built; keyboard/focus/skip-link/reduced-motion included. Headless Chrome screenshots captured (local): home mobile 390x844, tablet 768x1024, desktop 1366x900; catalog mobile/tablet/desktop; post mobile/tablet/desktop; contact tablet/desktop; product mobile. HTTP smoke 200 for key pages. **Chưa có tương tác thủ công người dùng** (tap menu thật, submit form trên browser thật, kiểm tra thiết bị vật lý).
+- SOLAR-DEMO-AC06: PARTIAL. Commands/results recorded here; module checklist not fully updated for all touched modules.
+
+Gaps/risks:
+- No real browser/manual responsive QA.
+- Existing non-Solar published post (`tết`) still exists (not removed).
+- Brand settings changed on local dev (reversible via cleanup + manifest backup; cleanup restores backed up settings/menu).
+- Widgets unused; search page styling basic; no form submission end-to-end browser test.
