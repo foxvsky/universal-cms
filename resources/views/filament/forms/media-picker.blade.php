@@ -12,91 +12,211 @@
     class="media-picker-field"
     data-media-picker
 >
+    {{-- Trigger --}}
     <button
         type="button"
         @click="open()"
-        class="fi-btn fi-btn-color-gray fi-size-md flex w-full items-center gap-2 justify-start"
+        class="group w-full rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-primary-400 hover:bg-primary-50/30 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:hover:border-primary-500 dark:hover:bg-gray-800"
         aria-haspopup="dialog"
     >
         @if(!empty($selectedMedia))
-            <span class="flex items-center gap-1.5 overflow-hidden">
-                @foreach($selectedMedia as $i => $media)
-                    @if($i < 3)
-                        @php($thumbSrc = app(\App\Cms\Media\MediaUrl::class)->thumbnailUrl($media, 'admin-thumb', false))
-                        @if($thumbSrc)
-                            <img src="{{ $thumbSrc }}" alt="" class="h-7 w-7 rounded object-cover" loading="lazy">
-                        @else
-                            <span class="flex h-7 w-7 items-center justify-center rounded bg-gray-200 text-[10px] text-gray-500 dark:bg-gray-700">IMG</span>
+            <div class="flex items-center gap-3">
+                <div class="flex -space-x-2">
+                    @foreach($selectedMedia as $i => $media)
+                        @if($i < 4)
+                            @php($thumbSrc = app(\App\Cms\Media\MediaUrl::class)->thumbnailUrl($media, 'admin-thumb', false))
+                            @if($thumbSrc)
+                                <img src="{{ $thumbSrc }}" alt="" class="h-12 w-12 rounded-lg border-2 border-white object-cover shadow-sm dark:border-gray-900" loading="lazy">
+                            @else
+                                <span class="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-white bg-gray-100 text-[10px] font-medium text-gray-500 shadow-sm dark:border-gray-900 dark:bg-gray-800">IMG</span>
+                            @endif
                         @endif
+                    @endforeach
+                    @if(count($selectedMedia) > 4)
+                        <span class="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-white bg-gray-100 text-xs font-semibold text-gray-600 shadow-sm dark:border-gray-900 dark:bg-gray-800">+{{ count($selectedMedia) - 4 }}</span>
                     @endif
-                @endforeach
-                <span class="truncate text-sm">{{ collect($selectedMedia)->pluck('name')->implode(', ') }}</span>
-            </span>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+                        {{ collect($selectedMedia)->pluck('name')->implode(', ') }}
+                    </p>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ count($selectedMedia) }} ảnh đã chọn · Bấm để thay đổi
+                    </p>
+                </div>
+                <span class="shrink-0 rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-medium text-gray-700 group-hover:bg-primary-100 group-hover:text-primary-700 dark:bg-gray-800 dark:text-gray-200">
+                    Đổi ảnh
+                </span>
+            </div>
         @else
-            <span class="text-sm text-gray-500">Chọn ảnh từ thư viện…</span>
+            <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400 dark:border-gray-600 dark:bg-gray-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21zM8.25 8.25h.008v.008H8.25V8.25z" />
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium text-gray-900 dark:text-white">Chọn ảnh từ thư viện</p>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Bấm để mở thư viện media{{ $isMultipleSelection ? ' (có thể chọn nhiều ảnh)' : '' }}</p>
+                </div>
+                <span class="shrink-0 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
+                    Duyệt thư viện
+                </span>
+            </div>
         @endif
     </button>
 
+    {{-- Modal --}}
     <template x-if="openState">
-        <div class="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Chọn ảnh từ thư viện media">
-            <div class="absolute inset-0 bg-black/60" @click="cancel()"></div>
-            <div class="relative flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-900" @keydown.escape.window="cancel()">
-                <div class="flex items-center gap-2 border-b border-gray-200 p-3 dark:border-gray-700">
-                    <input
-                        type="search"
-                        x-model.debounce.400ms="q"
-                        @input="load(1)"
-                        placeholder="Tìm theo tên, tiêu đề, chú thích…"
-                        class="w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-800"
-                        x-ref="searchInput"
-                        aria-label="Tìm ảnh"
-                    >
-                    <label x-show="canUpload" class="fi-btn fi-btn-color-gray fi-size-sm shrink-0 cursor-pointer">
-                        <span x-show="!uploading">Tải lên</span><span x-show="uploading">Đang tải…</span>
-                        <input type="file" class="hidden" multiple accept="image/png,image/jpeg,image/webp" @change="uploadFiles($event)">
-                    </label>
-                </div>
+        <div class="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="Thư viện media" @keydown.escape.window="if(openState) cancel()">
+            <div class="absolute inset-0 bg-gray-950/70 backdrop-blur-[2px]" @click="cancel()"></div>
 
-                <div class="flex flex-wrap gap-1.5 border-b border-gray-200 px-3 py-2 dark:border-gray-700" role="tablist" aria-label="Thư mục">
-                    <button type="button" @click="folderId=null; load(1)" :class="folderId===null ? 'fi-btn-color-primary' : 'fi-btn-color-gray'" class="fi-btn fi-size-xs" :aria-selected="folderId===null">Tất cả</button>
-                    <template x-for="folder in folders" :key="folder.id">
-                        <button type="button" @click="folderId=folder.id; load(1)" :class="folderId===folder.id ? 'fi-btn-color-primary' : 'fi-btn-color-gray'" class="fi-btn fi-size-xs" x-text="folder.name"></button>
-                    </template>
-                </div>
+            <div class="absolute inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4">
+                <div class="relative flex h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-black/5 dark:bg-gray-900 dark:ring-white/10 sm:h-[88vh] sm:max-w-6xl sm:rounded-2xl">
+                    {{-- Header --}}
+                    <div class="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
+                        <div>
+                            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Thư viện media</h2>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                <span x-text="multiple ? 'Chọn một hoặc nhiều ảnh, rồi bấm Xác nhận.' : 'Chọn một ảnh, rồi bấm Xác nhận.'"></span>
+                            </p>
+                        </div>
+                        <button type="button" @click="cancel()" class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200" aria-label="Đóng">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                        </button>
+                    </div>
 
-                <div class="min-h-48 flex-1 overflow-y-auto p-3">
-                    <div x-show="loading" class="py-10 text-center text-sm text-gray-500">Đang tải…</div>
-                    <div x-show="!loading && items.length===0" class="py-10 text-center text-sm text-gray-500">Chưa có ảnh nào. Hãy tải lên ảnh đầu tiên.</div>
-                    <div x-show="!loading && items.length>0" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                        <template x-for="item in items" :key="item.id">
-                            <button
-                                type="button"
-                                @click="toggle(item)"
-                                :aria-pressed="draft.includes(item.id)"
-                                class="group overflow-hidden rounded-lg border text-left focus:outline-none focus:ring-2 focus:ring-primary-500"
-                                :class="draft.includes(item.id) ? 'border-primary-500 ring-2 ring-primary-500' : 'border-gray-200 dark:border-gray-700'"
-                            >
-                                <span class="block aspect-square bg-gray-100 dark:bg-gray-800">
-                                    <img x-show="item.thumb" :src="item.thumb" :alt="item.name" loading="lazy" class="h-full w-full object-cover" x-on:error="$el.style.display='none'">
-                                    <span x-show="!item.thumb" class="flex h-full items-center justify-center text-xs text-gray-400">Không có ảnh xem trước</span>
+                    {{-- Toolbar --}}
+                    <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <div class="relative flex-1">
+                                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/></svg>
                                 </span>
-                                <span class="block truncate px-2 py-1 text-xs" x-text="item.name"></span>
-                                <span class="block truncate px-2 pb-1 text-[11px] text-gray-400" x-text="item.folder_name || 'Thư mục gốc'"></span>
-                                <span x-show="draft.includes(item.id)" class="block px-2 pb-1 text-[11px] font-medium text-primary-600">✓ Đã chọn</span>
+                                <input
+                                    type="search"
+                                    x-model.debounce.400ms="q"
+                                    @input="load(1)"
+                                    placeholder="Tìm theo tên, tiêu đề, chú thích…"
+                                    class="w-full rounded-lg border-gray-300 py-2 pl-9 pr-3 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    x-ref="searchInput"
+                                    aria-label="Tìm ảnh"
+                                >
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="hidden text-xs text-gray-500 dark:text-gray-400 sm:inline" x-text="total ? (total + ' ảnh') : ''"></span>
+                                <label x-show="canUpload" class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-500">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M9.25 13.25a.75.75 0 001.5 0V4.636l2.955 3.129a.75.75 0 001.09-1.03l-4.25-4.5a.75.75 0 00-1.09 0l-4.25 4.5a.75.75 0 101.09 1.03L9.25 4.636v8.614z"/><path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z"/></svg>
+                                    <span x-show="!uploading">Tải ảnh lên</span><span x-show="uploading">Đang tải…</span>
+                                    <input type="file" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif" @change="uploadFiles($event)">
+                                </label>
+                            </div>
+                        </div>
+
+                        {{-- Folders --}}
+                        <div class="mt-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="Thư mục">
+                            <span class="mr-1 text-xs font-medium text-gray-500 dark:text-gray-400">Thư mục:</span>
+                            <button type="button" @click="folderId=null; load(1)"
+                                :class="folderId===null ? 'bg-primary-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'"
+                                class="rounded-full px-3 py-1.5 text-xs font-medium transition" :aria-selected="folderId===null">
+                                Tất cả
                             </button>
-                        </template>
+                            <template x-for="folder in folders" :key="folder.id">
+                                <button type="button" @click="folderId=folder.id; load(1)"
+                                    :class="folderId===folder.id ? 'bg-primary-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'"
+                                    class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 opacity-80" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
+                                    <span x-text="folder.name"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Body --}}
+                    <div class="min-h-0 flex-1 overflow-y-auto bg-gray-50 p-4 dark:bg-gray-950/40 sm:p-5">
+                        {{-- Loading --}}
+                        <div x-show="loading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                            <template x-for="i in 10" :key="'sk'+i">
+                                <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+                                    <div class="aspect-square animate-pulse bg-gray-200 dark:bg-gray-700"></div>
+                                    <div class="space-y-2 p-2.5">
+                                        <div class="h-3 w-3/4 animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
+                                        <div class="h-2.5 w-1/2 animate-pulse rounded bg-gray-100 dark:bg-gray-800"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        {{-- Empty --}}
+                        <div x-show="!loading && items.length===0" class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white px-6 py-14 text-center dark:border-gray-700 dark:bg-gray-900">
+                            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-gray-800">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                            </div>
+                            <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white">Chưa có ảnh phù hợp</p>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Thử đổi thư mục/từ khóa, hoặc tải ảnh mới lên.</p>
+                            <label x-show="canUpload" class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-500">
+                                <span>Tải ảnh lên</span>
+                                <input type="file" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif" @change="uploadFiles($event)">
+                            </label>
+                        </div>
+
+                        {{-- Grid --}}
+                        <div x-show="!loading && items.length>0" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                            <template x-for="item in items" :key="item.id">
+                                <button
+                                    type="button"
+                                    @click="toggle(item)"
+                                    :aria-pressed="draft.includes(item.id)"
+                                    :title="item.name"
+                                    class="group relative overflow-hidden rounded-xl border-2 bg-white text-left shadow-sm transition focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-900"
+                                    :class="draft.includes(item.id) ? 'border-primary-500 ring-2 ring-primary-500/30' : 'border-transparent ring-1 ring-gray-200 hover:ring-primary-300 dark:ring-gray-700 dark:hover:ring-primary-600'"
+                                >
+                                    <span class="relative block aspect-square overflow-hidden bg-gray-100 dark:bg-gray-800">
+                                        <img x-show="item.thumb" :src="item.thumb" :alt="item.name" loading="lazy" class="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]" x-on:error="$el.style.display='none'; $el.nextElementSibling.style.display='flex'">
+                                        <span x-show="!item.thumb" class="flex h-full w-full flex-col items-center justify-center gap-1 text-gray-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/></svg>
+                                            <span class="text-[10px]">Không có ảnh xem trước</span>
+                                        </span>
+                                        {{-- Selected overlay --}}
+                                        <span x-show="draft.includes(item.id)" class="absolute inset-0 bg-primary-500/10"></span>
+                                        <span x-show="draft.includes(item.id)" class="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-white shadow">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
+                                        </span>
+                                    </span>
+                                    <span class="block px-2.5 py-2">
+                                        <span class="block truncate text-xs font-medium text-gray-800 dark:text-gray-100" x-text="item.name"></span>
+                                        <span class="mt-0.5 flex items-center gap-1 truncate text-[11px] text-gray-500 dark:text-gray-400">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
+                                            <span class="truncate" x-text="item.folder_name || 'Thư mục gốc'"></span>
+                                        </span>
+                                    </span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    {{-- Footer --}}
+                    <div class="border-t border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900 sm:px-5">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                <button type="button" class="inline-flex items-center rounded-lg border border-gray-300 px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800" :disabled="page<=1" @click="load(page-1)">← Trước</button>
+                                <span class="min-w-[90px] text-center" x-text="(total ? ('Trang '+page+' / '+lastPage) : 'Trang 0 / 0')"></span>
+                                <button type="button" class="inline-flex items-center rounded-lg border border-gray-300 px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800" :disabled="page>=lastPage" @click="load(page+1)">Sau →</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                                <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                                    <span x-text="draft.length"></span>&nbsp;đã chọn
+                                </span>
+                                <button type="button" x-show="draft.length > 0" @click="draft=[]" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800">Bỏ chọn</button>
+                                <button type="button" class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800" @click="cancel()">Hủy</button>
+                                <button type="button" class="inline-flex items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900" @click="confirm()">
+                                    Xác nhận
+                                </button>
+                            </div>
+                        </div>
+                        <div x-show="uploadError" class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300" x-text="uploadError"></div>
                     </div>
                 </div>
-
-                <div class="flex flex-wrap items-center gap-2 border-t border-gray-200 px-3 py-2 dark:border-gray-700">
-                    <button type="button" class="fi-btn fi-btn-color-gray fi-size-sm" :disabled="page<=1" @click="load(page-1)">Trước</button>
-                    <span class="text-xs text-gray-500" x-text="(total ? ('Trang '+page+'/'+lastPage+' · '+total+' ảnh') : '')"></span>
-                    <button type="button" class="fi-btn fi-btn-color-gray fi-size-sm" :disabled="page>=lastPage" @click="load(page+1)">Sau</button>
-                    <span class="ms-auto text-xs text-gray-500" x-text="draft.length + ' đã chọn'"></span>
-                    <button type="button" class="fi-btn fi-btn-color-gray fi-size-sm" @click="cancel()">Hủy</button>
-                    <button type="button" class="fi-btn fi-btn-color-primary fi-size-sm" @click="confirm()">Xác nhận</button>
-                </div>
-                <div x-show="uploadError" class="border-t border-red-200 px-3 py-2 text-xs text-red-600" x-text="uploadError"></div>
             </div>
         </div>
     </template>
