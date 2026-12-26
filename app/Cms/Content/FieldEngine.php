@@ -43,6 +43,10 @@ final class FieldEngine {
 
     $actual = $input[$field] ?? null;
     $expected = $rule['value'] ?? null;
+    if (in_array($operator, ['in','not_in'], true) && is_string($expected)) {
+        $decoded = json_decode($expected, true);
+        $expected = is_array($decoded) ? $decoded : $expected;
+    }
 
     return match ($operator) {
         'equals' => $actual == $expected,
