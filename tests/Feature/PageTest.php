@@ -122,3 +122,14 @@ it('requires safe fallback/replacement when unpublishing homepage (AC04)', funct
     $this->assertDatabaseHas('cms_homepages', ['locale' => 'vi', 'content_id' => $replacement->id]);
     expect(\App\Models\PublishedContent::where('content_id', $home->id)->exists())->toBeFalse();
 });
+
+it('shows set-homepage action on page edit screen', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+    $page = $svc->saveDraft($actor, 'page', ['title' => 'Home UI', 'slug' => 'home-ui', 'layout' => 'boxed', 'body' => '<p>x</p>']);
+    $svc->publish($actor, $page);
+
+    $this->actingAs($actor)->get('/admin/pages/' . $page->id . '/edit')
+        ->assertOk()
+        ->assertSee('Đặt làm homepage');
+});

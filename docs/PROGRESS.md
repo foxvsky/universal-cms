@@ -15,7 +15,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | TAX | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine/data level; no rendered breadcrumb UI yet). Term SEO/media/layout/arbitrary taxonomy/relations semantics still open. |
 | PRODUCT | V0.3 | PARTIAL | AC01-AC04 evidenced 2026-12-26. AC05/AC06 open. |
 | BLOG | V0.3 | PARTIAL | AC02-AC05 evidenced 2026-12-26. TOC wired to public post/preview. AC01 (SEO phase) open. |
-| PAGE | V0.3 | PARTIAL | AC01-AC04 evidenced 2026-12-26. AC05/AC06 open (route/layout phase deps). |
+| PAGE | V0.3 | PARTIAL | AC01-AC04 evidenced 2026-12-26. Admin set-homepage action added. AC05/AC06 open (route/layout phase deps). |
 | ROUTE | V0.4 | NOT_STARTED | — |
 | SEO | V0.4 | NOT_STARTED | — |
 | THEME | V0.5 | NOT_STARTED | — |
@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **150 passed / 596 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `d3a9bbb` BLOG TOC wired to public render, `b38da44` BLOG AC03 TOC service, `259a06c` PAGE AC03/AC04 homepage guard, `d780605` PAGE AC01/AC02, `eec67a1` BLOG AC02/AC04/AC05 evidence, `3e02df8` PRODUCT AC02 sale/currency validation, `dd178f2` PRODUCT AC01/AC03/AC04, `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **151 passed / 598 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `d3a9bbb` BLOG TOC wired to public render, `b38da44` BLOG AC03 TOC service, `259a06c` PAGE AC03/AC04 homepage guard, `d780605` PAGE AC01/AC02, `eec67a1` BLOG AC02/AC04/AC05 evidence, `3e02df8` PRODUCT AC02 sale/currency validation, `dd178f2` PRODUCT AC01/AC03/AC04, `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -225,3 +225,6 @@ AC03 evidence. Added `App\Cms\Content\TableOfContents` service: parses h2/h3 hea
 
 ## BLOG slice 3: wire TOC into public post render (2026-12-26)
 Wired `TableOfContents` into `SiteController::show()` and `ContentPreviewController` for post type; detail view renders TOC nav when items exist. Test: BlogTest renders public post page and asserts TOC links/unique IDs. Full suite: 150 passed / 596 assertions in container `lamp-php83`.
+
+## PAGE admin action: set homepage (2026-12-26)
+Added "Đặt làm homepage" header action on Page edit screen (publish permission) calling `ContentService::setHomepage()` with friendly validation notification; unpublish action also shows friendly homepage-guard error. Test: PageTest asserts action label visible on edit page. Full suite: 151 passed / 598 assertions in container `lamp-php83`.
