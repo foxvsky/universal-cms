@@ -22,7 +22,7 @@ Acceptance: [module spec](modules/CORE.md)
 - [ ] ADMIN-F02 roles
 - [x] ADMIN-F03 permissions
 - [ ] ADMIN-F04 dashboard/admin widgets
-- [ ] ADMIN-F05 email reset
+- [x] ADMIN-F05 email reset
 - [ ] ADMIN-F06 2FA
 - [ ] ADMIN-F07 sessions
 - [ ] ADMIN-F08 lock/unlock
