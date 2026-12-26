@@ -10,7 +10,7 @@ Unchecked = NOT_STARTED, partial, or not yet verified. Ticked items have dated e
 - [x] CORE-F04 registry
 - [x] CORE-F05 events/outbox
 - [x] CORE-F06 install wizard CLI-first
-- [ ] CORE-F07 developer CLI
+- [x] CORE-F07 developer CLI
 - [x] CORE-F08 plugin SDK contracts
 - [ ] CORE-F09 release compatibility
 

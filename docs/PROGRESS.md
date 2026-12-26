@@ -116,3 +116,6 @@ PARTIAL. Migration `2026_01_07_000001_create_outbox.php` creates `cms_outbox` (e
 
 ## CORE-F08: plugin SDK contract tests (2026-12-26)
 PARTIAL. Extended `tests/Unit/ExtensionRegistryTest.php` with cases refusing duplicate extension key and invalid component name (both guarded in `ExtensionRegistry::boot()`). 4 cases total in that file, all passing.
+
+## CORE-F07: developer CLI scaffolding (2026-12-26)
+PARTIAL. Added `cms:make {type} {name}` command (routes/console.php) supporting types module/theme/widget/shortcode/field; it writes a stub file to `storage/app/scaffolds/{type}/{name}.php` and rejects invalid type (exit 1) or existing file. Tests: `tests/Unit/MakeCommandTest.php` (valid type creates file; invalid type exit 1) 2 cases passing.

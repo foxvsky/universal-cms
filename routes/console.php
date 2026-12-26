@@ -78,6 +78,21 @@ Artisan::command('cms:backup:verify {name}',function(){
     app(\App\Cms\Operations\BackupService::class)->verify($this->argument('name'));$this->info('Backup file checksums verified. Restore rehearsal still required.');return 0;
 });
 \Illuminate\Support\Facades\Schedule::command('cms:publish-due')->everyMinute()->withoutOverlapping();
+Artisan::command('cms:make {type} {name}',function(string $type,string $name){
+ $types=['module','theme','widget','shortcode','field'];
+ if(!in_array($type,$types,true)){$this->error('Invalid type. Use: '.implode(', ',$types));return 1;}
+ $dir=storage_path('app/scaffolds/'.$type);
+ if(!is_dir($dir))mkdir($dir,0755,true);
+ $file=$dir.'/'.$name.'.php';
+ if(file_exists($file)){$this->error('File exists.');return 1;}
+ $class=str_replace('-','',$name);
+ file_put_contents($file,"<?php
+// Scaffolded {$type} {$name}.
+class {$class} {
+}
+");
+ $this->info('Created '.$file);return 0;
+})->purpose('Scaffold a developer CLI artifact');
 Artisan::command('cms:outbox:work',function(){
  $done=app(\App\Cms\Core\Outbox::class)->work();$this->info('Dispatched '.$done.' outbox entries.');return 0;
 })->purpose('Process pending outbox events');
