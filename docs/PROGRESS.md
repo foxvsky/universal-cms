@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **120 passed / 482 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `0c7776d` media library grid thumbnails-only, `579cec0` picker thumbnails-only, `6eb7256` MEDIA-F19/AC17-AC19 docs tick, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **120 passed / 482 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `94431b1` media picker modal UI polish, `951d6e3` progress/prompt sync, `0c7776d` media library grid thumbnails-only, `579cec0` picker thumbnails-only, `6eb7256` MEDIA-F19/AC17-AC19 docs tick, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -171,3 +171,6 @@ The editor picker popup and the field's selected-value preview now only ever loa
 
 ## Media library grid thumbnails-only (2026-12-26)
 The Filament media library preview column now resolves `MediaUrl::thumbnailUrl($record, 'admin-thumb', ensure: true)` instead of the original file route, so grid pages only load generated thumbnails (generating missing admin-thumb variants on render; placeholders when unavailable). Frontend rendering (MediaUrl::url) intentionally keeps its pending-variant fallback to the original for public pages. Test: MediaCompleteTest renders /admin/media and asserts no /original URL plus a generated variant row. Full suite: 120 passed / 482 assertions.
+
+## MEDIA picker modal UI polish (2026-12-26)
+Blade/Alpine-only UI refinement for `resources/views/filament/forms/media-picker.blade.php` (no PHP behavior change): clearer trigger (selected thumbnail strip/count or empty browse prompt), larger modal with header/close, search icon, folder pills, thumbnail-dominant grid cards with selected overlay + check badge, skeleton/empty states, footer with page indicator, selected count, clear-selection, cancel/confirm. Thumbnail-only rendering and confirm/cancel/$wire.set(statePath) behavior preserved. Tests: `php artisan test --filter="MediaPopupPicker|MediaComplete|MediaReuse"` => 16 passed (85 assertions) in container `lamp-php83`. Commit: `94431b1`. Remaining: real browser smoke for modal UX/paste/drag-drop not claimed.
