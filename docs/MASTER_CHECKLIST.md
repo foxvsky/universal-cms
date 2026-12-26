@@ -69,7 +69,7 @@ Acceptance: [module spec](modules/SET.md)
 - [x] MEDIA-F16 upload multiple files without requiring a chosen filename
 - [x] MEDIA-F17 guarded URL import (SSRF-safe, runtime verified)
 - [x] MEDIA-F18 editor-integrated single/multiple media picker
-- [ ] MEDIA-F19 popup media picker with thumbnail grid, folder navigation, search, and confirm/cancel
+- [x] MEDIA-F19 popup media picker with thumbnail grid, folder navigation, search, and confirm/cancel
 
 Acceptance: [module spec](modules/MEDIA.md)
 

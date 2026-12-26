@@ -7,10 +7,10 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | CORE | V0.1 | PARTIAL | 8/9 F-items + AC01-AC06 ticked; only CORE-F09 (release compatibility) open. See checkpoint below. |
 | ADMIN | V0.1 | PARTIAL | F05 email reset + F09 login history done; AC01-AC06 verified earlier. Open: F01,F02,F04,F06,F07,F08,F10,F11,F12. |
 | SET | V0.1 | PARTIAL | F10 done; AC01-AC06 verified earlier. Open: F01-F09, F11. |
-| MEDIA | V0.2 | NOT_STARTED | — |
-| STORAGE | V0.2 | NOT_STARTED | — |
-| THUMB | V0.2 | NOT_STARTED | — |
-| CONTENT | V0.3 | NOT_STARTED | — |
+| MEDIA | V0.2 | VERIFIED | All F-items + AC01-AC19 ticked 2026-12-26 (see MEDIA completion + popup entries below). Paste interaction is browser-unverified. |
+| STORAGE | V0.2 | PARTIAL | Profiles/resolver/migration/signed verified locally; cloud staging (AC02/AC03) not claimed. |
+| THUMB | V0.2 | PARTIAL | Pipeline verified; container GD lacks WebP/AVIF encoders. |
+| CONTENT | V0.3 | VERIFIED | Workflow/lifecycle verified at feature level 2026-12-26. |
 | FIELDS | V0.3 | NOT_STARTED | — |
 | TAX | V0.3 | NOT_STARTED | — |
 | PRODUCT | V0.3 | NOT_STARTED | — |

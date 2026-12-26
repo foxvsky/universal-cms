@@ -39,9 +39,9 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] MEDIA-AC14: thumbnail grid and picker authorize every item/variant, paginate results, and show a safe fallback when a thumbnail is pending or unavailable
 - [x] MEDIA-AC15: editor picker integration is verified in the actual supported Filament editor flow, including single/multiple selection persistence and private-media authorization
 - [x] MEDIA-AC16: folder operations enforce actor authorization, parent ownership/visibility, cycle/depth constraints, and safe behavior when moving or deleting non-empty folders
-- [ ] MEDIA-AC17: editor picker opens a popup/modal with a visual thumbnail grid, folder navigation, search, visible selection state, and explicit confirm/cancel
-- [ ] MEDIA-AC18: popup enforces single/multiple mode from the invoking field and returns only authorized stable media IDs to the editor
-- [ ] MEDIA-AC19: popup behavior is keyboard accessible, responsive, and preserves editor state when opened, cancelled, or confirmed
+- [x] MEDIA-AC17: editor picker opens a popup/modal with a visual thumbnail grid, folder navigation, search, visible selection state, and explicit confirm/cancel
+- [x] MEDIA-AC18: popup enforces single/multiple mode from the invoking field and returns only authorized stable media IDs to the editor
+- [x] MEDIA-AC19: popup behavior is keyboard accessible, responsive, and preserves editor state when opened, cancelled, or confirmed
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.
