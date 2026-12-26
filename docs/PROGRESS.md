@@ -119,3 +119,6 @@ PARTIAL. Extended `tests/Unit/ExtensionRegistryTest.php` with cases refusing dup
 
 ## CORE-F07: developer CLI scaffolding (2026-12-26)
 PARTIAL. Added `cms:make {type} {name}` command (routes/console.php) supporting types module/theme/widget/shortcode/field; it writes a stub file to `storage/app/scaffolds/{type}/{name}.php` and rejects invalid type (exit 1) or existing file. Tests: `tests/Unit/MakeCommandTest.php` (valid type creates file; invalid type exit 1) 2 cases passing.
+
+## MENU schema baseline (2026-12-26)
+PARTIAL. Migration `2026_01_08_000001_add_menu_schema.php` adds `locale` to `menus`, creates `menu_items` (menu_id FK, parent_id nullable FK to menu_items.id, target, flags json, sort, schedule) and `menu_assignments` (unique location/locale). Models `App\Models\MenuItem`, `App\Models\MenuAssignment`; `Menu` gains `items()` relation. Test: `tests/Feature/MenuSchemaTest.php` (1 case) passes.

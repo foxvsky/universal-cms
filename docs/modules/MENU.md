@@ -10,6 +10,7 @@ Dependencies: THEME,ROUTE,WIDGET
 - Menu item links stable content ref or validated URL
 - prevent tree cycles, depth cap
 - assign primary/footer/mobile
+- group menu entries with named, sortable groups; allow an optional icon per group and per item using a trusted icon registry (stable icon key, no user supplied SVG/HTML/JS)
 - resolve canonical on render, omit hidden targets
 - mega menu registered components
 - keyboard controls
@@ -27,6 +28,9 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [ ] MENU-AC04: mobile keyboard navigation
 - [ ] MENU-AC05: unpublished link hidden
 - [ ] MENU-AC06: duplicate location validation
+- [ ] MENU-AC07: Admin can create, rename, reorder, and remove menu groups; group ordering and item ordering persist and render consistently
+- [ ] MENU-AC08: Admin can select an icon for a group; only registered icon keys render safely and missing/disabled icons fall back without breaking navigation
+- [ ] MENU-AC09: Groups and their icons render accessibly with labels, keyboard navigation, responsive behavior, and locale-aware menu output
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.
