@@ -1,5 +1,5 @@
 # MEDIA — Media Library, Upload, Picker
-Phase V0.2 · P0 · NOT_STARTED
+Phase V0.2 · P0 · PARTIAL (folders/metadata/checksum-dedupe/replace backend slice verified 2026-12-26; see ../PROGRESS.md)
 Dependencies: CORE,ADMIN,SET
 
 ## Scope
@@ -25,7 +25,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 ## Acceptance
 - [ ] MEDIA-AC01: Product, Blog, Page reuse same media ID
 - [ ] MEDIA-AC02: picker works for hero desktop/mobile/gallery/OG
-- [ ] MEDIA-AC03: replace updates consumers without URL rewrite
+- [x] MEDIA-AC03: replace updates consumers without URL rewrite
 - [ ] MEDIA-AC04: upload invalid file denied
 - [ ] MEDIA-AC05: private access 403
 - [ ] MEDIA-AC06: usage prevents purge
