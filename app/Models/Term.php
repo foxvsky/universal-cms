@@ -3,7 +3,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 class Term extends Model {
     protected $table='terms';
-    protected $fillable=['taxonomy','parent_id','name','slug'];
+    protected $fillable=['taxonomy','parent_id','name','slug','noindex'];
+    protected function casts(): array { return ['noindex' => 'boolean']; }
 
     public function parent() { return $this->belongsTo(self::class, 'parent_id'); }
     public function children() { return $this->hasMany(self::class, 'parent_id'); }
@@ -32,6 +33,16 @@ class Term extends Model {
                 ]);
             }
         });
+    }
+
+    public function scopeIndexable($query)
+    {
+        return $query->where('noindex', false);
+    }
+
+    public function isIndexable(): bool
+    {
+        return !$this->noindex;
     }
 
     public function wouldCreateCycle(?int $parentId): bool

@@ -25,7 +25,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] PRODUCT-AC03: draft not listed
 - [x] PRODUCT-AC04: gallery order maintained
 - [x] PRODUCT-AC05: product/related post links follow canonical
-- [ ] PRODUCT-AC06: categories/tags indexable as configured
+- [x] PRODUCT-AC06: categories/tags indexable as configured
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

@@ -139,3 +139,13 @@ it('uses canonical links for product and related posts (AC05)', function () {
     expect($html2)->toContain('href="/tin-tuc/related-post-moi"')
         ->and($html2)->not->toContain('href="/tin-tuc/related-post"');
 });
+
+it('allows category/tag indexability to be configured (AC06)', function () {
+    $indexable = \App\Models\Term::create(['taxonomy' => 'product_category', 'name' => 'Điện thoại', 'slug' => 'dien-thoai']);
+    $noindex = \App\Models\Term::create(['taxonomy' => 'tag', 'name' => 'Nội bộ', 'slug' => 'noi-bo', 'noindex' => true]);
+
+    expect($indexable->fresh()->isIndexable())->toBeTrue()
+        ->and($noindex->fresh()->isIndexable())->toBeFalse()
+        ->and(\App\Models\Term::indexable()->pluck('id')->all())->toContain($indexable->id)
+        ->and(\App\Models\Term::indexable()->pluck('id')->all())->not->toContain($noindex->id);
+});
