@@ -8,6 +8,9 @@ class AppServiceProvider extends ServiceProvider {
  public function boot(): void {
     \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function($event){
         \App\Cms\Core\Audit::record('security.login','user',$event->user->getAuthIdentifier(),$event->user->getAuthIdentifier());
+        try{
+            \App\Models\LoginHistory::create(['user_id'=>$event->user->getAuthIdentifier(),'ip_address'=>request()->ip(),'user_agent'=>request()->userAgent()]);
+        }catch(\Throwable){}
     });
     \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Failed::class, function($event){
         // Never record credentials, submitted email, or MFA codes.

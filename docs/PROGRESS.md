@@ -92,3 +92,9 @@ PARTIAL. Added `App\Cms\Core\Settings::defaults()` (canonical default map, reuse
 
 ## SET-AC03: versioned setting update (2026-12-26)
 PARTIAL. Migration `2026_01_05_000001_add_version_to_settings.php` adds `version` (default 0) to `settings`; `Setting` casts version as integer. `Settings::update(string $key, string $value, ?int $expectedVersion=null)` enforces version match (stale version throws `HttpException` 409 "Bản cập nhật đã thay đổi.") and bumps version on success. Tests: `tests/Feature/SettingVersionTest.php` (matching version updates and bumps; stale version throws 409) 2 cases, passing. Full suite in container: 45 passed / 152 assertions. SET-AC03 ticked in docs/modules/SET.md.
+
+## ADMIN-F09: login history (2026-12-26)
+PARTIAL. Migration `2026_01_06_000001_create_login_histories.php` creates `login_histories` (user_id FK, ip_address, user_agent, timestamps). New model `App\Models\LoginHistory` (user() relation). Login event listener in `AppServiceProvider` records an entry (ip/user agent from current request) alongside the existing security.login audit. Tests: `tests/Feature/LoginHistoryTest.php` (1 case: dispatching Login event creates a row for the user) passing. Full suite in container: 46 passed / 156 assertions. ADMIN-F09 ticked in docs/MASTER_CHECKLIST.md.
+
+## CORE-AC05: disabled module unavailable (2026-12-26)
+PARTIAL. Module definitions in `config/cms.php` may set `enabled` (default true). `App\Cms\Core\ModuleManifest::load()` filters out disabled modules; a module depending on a disabled (missing) module is refused with `RuntimeException`. Tests: `tests/Unit/ModuleManifestTest.php` extended (exclude disabled, refuse dependent of disabled) 2 new cases. Full suite in container: 48 passed / 158 assertions.

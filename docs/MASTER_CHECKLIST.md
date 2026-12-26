@@ -26,7 +26,7 @@ Acceptance: [module spec](modules/CORE.md)
 - [ ] ADMIN-F06 2FA
 - [ ] ADMIN-F07 sessions
 - [ ] ADMIN-F08 lock/unlock
-- [ ] ADMIN-F09 login history
+- [x] ADMIN-F09 login history
 - [ ] ADMIN-F10 activity logs
 - [ ] ADMIN-F11 notification center
 - [ ] ADMIN-F12 approval permissions

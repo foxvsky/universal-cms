@@ -2,17 +2,21 @@
 namespace App\Cms\Core;
 final class ModuleManifest {
  public static function load(): array {
-  $defs=config('cms.modules',[]);
-  if(!is_array($defs)||count($defs)===0)throw new \RuntimeException('Module manifest is empty');
-  foreach($defs as $key=>$def){
+  $all=config('cms.modules',[]);
+  if(!is_array($all)||count($all)===0)throw new \RuntimeException('Module manifest is empty');
+  foreach($all as $key=>$def){
    if(!is_string($key)||!is_array($def)||!isset($def['name'])||!is_string($def['name']))throw new \RuntimeException('Invalid module definition: '.(is_string($key)?$key:'?'));
   }
+  $defs=[];$indeg=[];$adj=[];
+  foreach($all as $key=>$def){
+   if(($def['enabled']??true)!==false){$defs[$key]=$def;$indeg[$key]=0;$adj[$key]=[];}
+  }
+  if(count($defs)===0)throw new \RuntimeException('Module manifest has no enabled modules');
   foreach($defs as $key=>$def){
    foreach(($def['dependencies']??[]) as $dep){
     if(!isset($defs[$dep]))throw new \RuntimeException('Module '.$key.' missing dependency '.$dep);
    }
   }
-  $indeg=[];$adj=[];foreach(array_keys($defs) as $k){$indeg[$k]=0;$adj[$k]=[];}
   foreach($defs as $key=>$def){
    foreach(($def['dependencies']??[]) as $dep){$adj[$dep][]=$key;$indeg[$key]++;}
   }

@@ -19,5 +19,5 @@ return new class extends Migration {
   Schema::create('widgets',function(Blueprint $t){$t->id();$t->string('name');$t->string('area');$t->string('type');$t->json('config');$t->unsignedInteger('sort')->default(0);$t->boolean('active')->default(true);$t->timestamps();});
   Schema::create('sliders',function(Blueprint $t){$t->id();$t->string('key')->unique();$t->string('name');$t->json('items');$t->boolean('autoplay')->default(false);$t->unsignedInteger('delay')->default(5000);$t->boolean('loop')->default(false);$t->boolean('active')->default(true);$t->timestamps();});
  }
- public function down(): void {foreach(['sliders','widgets','menus','canonical_urls','url_registry','published_contents','content_revisions','contents','terms','media_variants','media_presets','media','cms_audit','settings'] as $n) Schema::dropIfExists($n);}
+ public function down(): void {foreach(['sliders','widgets','menus','canonical_urls','url_registry','published_contents','content_revisions','contents','terms','media_variants','media_presets','media','cms_audit','settings','login_histories'] as $n) Schema::dropIfExists($n);}
 };

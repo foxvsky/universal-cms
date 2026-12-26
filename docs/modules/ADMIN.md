@@ -1,5 +1,5 @@
 # ADMIN — Administration, RBAC, audit
-Phase V0.1 · P0 · PARTIAL (ADMIN-AC01..AC06 and ADMIN-F05 email reset verified 2026-12-26; see ../PROGRESS.md)
+Phase V0.1 · P0 · PARTIAL (ADMIN-AC01..AC06, ADMIN-F05 email reset and ADMIN-F09 login history verified 2026-12-26; see ../PROGRESS.md)
 Dependencies: CORE
 
 ## Scope
