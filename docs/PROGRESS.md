@@ -14,7 +14,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | FIELDS | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine-level). Admin UI/grouping/conditional visibility/defaults/locale/filter flags/missing field types/type-change dry-run still open. |
 | TAX | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine/data level; no rendered breadcrumb UI yet). Term SEO/media/layout/arbitrary taxonomy/relations semantics still open. |
 | PRODUCT | V0.3 | PARTIAL | AC01-AC04 evidenced 2026-12-26. AC05/AC06 open. |
-| BLOG | V0.3 | PARTIAL | AC02/AC04/AC05 evidenced 2026-12-26. AC01/AC03 open. |
+| BLOG | V0.3 | PARTIAL | AC02-AC05 evidenced 2026-12-26. AC01 (SEO phase) open; TOC not wired to public render yet. |
 | PAGE | V0.3 | PARTIAL | AC01-AC04 evidenced 2026-12-26. AC05/AC06 open (route/layout phase deps). |
 | ROUTE | V0.4 | NOT_STARTED | — |
 | SEO | V0.4 | NOT_STARTED | — |
@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **148 passed / 584 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `259a06c` PAGE AC03/AC04 homepage guard, `d780605` PAGE AC01/AC02, `eec67a1` BLOG AC02/AC04/AC05 evidence, `3e02df8` PRODUCT AC02 sale/currency validation, `dd178f2` PRODUCT AC01/AC03/AC04, `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **149 passed / 589 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): (BLOG TOC follows), `259a06c` PAGE AC03/AC04 homepage guard, `d780605` PAGE AC01/AC02, `eec67a1` BLOG AC02/AC04/AC05 evidence, `3e02df8` PRODUCT AC02 sale/currency validation, `dd178f2` PRODUCT AC01/AC03/AC04, `bf31394` TAX AC06 breadcrumb/filter evidence, `5d3e0d5` TAX AC02 primary term evidence, `f4af848` TAX AC03/AC04 related content evidence, `3f827af` TAX AC01/AC05 cycle+delete safety, `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -219,3 +219,6 @@ PARTIAL (first PAGE slice). AC01 evidence: page media refs (featured/hero/hero_m
 
 ## PAGE slice 2: homepage per locale + unpublish guard (2026-12-26)
 AC03/AC04 evidence. Migration `2026_01_17_000003_create_cms_homepages.php` creates `cms_homepages` (locale unique, content_id FK). `ContentService` adds `setHomepage()` (published root page only, upsert by locale => one per locale) and guards unpublish/archive/private/trash/scheduled-unpublish when content is current homepage (requires replacement or explicit reassignment). Tests: `tests/Feature/PageTest.php` cases 3-4. Full suite: 148 passed / 584 assertions in container `lamp-php83`. Ticked PAGE-AC03/AC04. Not done: admin UI action for set-homepage, AC05 root route unique (ROUTE), AC06 layout verified (RENDER/THEME).
+
+## BLOG slice 2: TOC unique anchors (2026-12-26)
+AC03 evidence. Added `App\Cms\Content\TableOfContents` service: parses h2/h3 headings from sanitized HTML, generates stable slug IDs, de-dupes collisions (`-2`, `-3`...), injects IDs into HTML, returns TOC items. Test: `tests/Feature/BlogTest.php` case 4. Full suite: 149 passed / 589 assertions in container `lamp-php83`. Ticked BLOG-AC03. Not done: wiring TOC into public post render template; AC01 canonical/meta/Article schema (SEO phase).

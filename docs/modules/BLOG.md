@@ -21,7 +21,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 ## Acceptance
 - [ ] BLOG-AC01: Published article includes canonical/meta/Article schema at phase 0.4
 - [x] BLOG-AC02: draft not indexed
-- [ ] BLOG-AC03: TOC IDs unique
+- [x] BLOG-AC03: TOC IDs unique
 - [x] BLOG-AC04: related items exclude hidden content
 - [x] BLOG-AC05: restore old revision
 

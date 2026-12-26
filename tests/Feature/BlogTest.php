@@ -70,3 +70,17 @@ it('restores an old post revision (AC05)', function () {
     expect($snapshot['title'])->toBe('V1')
         ->and($snapshot['body'])->toContain('v1');
 });
+
+it('generates unique TOC IDs for headings (AC03)', function () {
+    $toc = app(\App\Cms\Content\TableOfContents::class);
+    $html = '<h2>Giới thiệu</h2><p>A</p><h3>Chi tiết</h3><h2>Giới thiệu</h2><h3>Chi tiết</h3><h2>  </h2>';
+    $result = $toc->build($html);
+
+    expect($result['items'])->toHaveCount(4)
+        ->and(array_column($result['items'], 'id'))->toBe(['gioi-thieu', 'chi-tiet', 'gioi-thieu-2', 'chi-tiet-2']);
+
+    // IDs are injected into HTML.
+    expect($result['html'])->toContain('id="gioi-thieu"')
+        ->and($result['html'])->toContain('id="gioi-thieu-2"')
+        ->and($result['html'])->toContain('id="chi-tiet-2"');
+});
