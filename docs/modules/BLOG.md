@@ -20,10 +20,10 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 
 ## Acceptance
 - [ ] BLOG-AC01: Published article includes canonical/meta/Article schema at phase 0.4
-- [ ] BLOG-AC02: draft not indexed
+- [x] BLOG-AC02: draft not indexed
 - [ ] BLOG-AC03: TOC IDs unique
-- [ ] BLOG-AC04: related items exclude hidden content
-- [ ] BLOG-AC05: restore old revision
+- [x] BLOG-AC04: related items exclude hidden content
+- [x] BLOG-AC05: restore old revision
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

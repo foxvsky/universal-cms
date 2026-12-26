@@ -1,0 +1,72 @@
+<?php
+
+use App\Cms\Content\{ContentService, QueryEngine};
+use App\Models\{PublishedContent, User};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function blogActor(): User
+{
+    return User::create(['name' => 'Blog Actor', 'email' => uniqid() . '@example.test', 'password' => 'FixtureOnly_123!', 'role' => 'super_admin', 'active' => true]);
+}
+
+it('does not list draft posts in public query (AC02)', function () {
+    $actor = blogActor();
+    $svc = app(ContentService::class);
+
+    $draft = $svc->saveDraft($actor, 'post', [
+        'title' => 'Draft Post', 'slug' => 'draft-post', 'layout' => 'boxed', 'body' => '<p>draft</p>',
+    ]);
+    $published = $svc->saveDraft($actor, 'post', [
+        'title' => 'Published Post', 'slug' => 'published-post', 'layout' => 'boxed', 'body' => '<p>published</p>',
+    ]);
+    $svc->publish($actor, $published);
+
+    $ids = app(QueryEngine::class)->query('post', null, 'latest', 'vi')->pluck('content_id')->all();
+    expect($ids)->toContain($published->id)->not->toContain($draft->id);
+});
+
+it('excludes hidden related items for posts (AC04)', function () {
+    $actor = blogActor();
+    $svc = app(ContentService::class);
+
+    $visible = $svc->saveDraft($actor, 'product', [
+        'title' => 'Visible Product', 'slug' => 'visible-product', 'layout' => 'boxed', 'body' => '<p>x</p>', 'price' => 100,
+    ]);
+    $svc->publish($actor, $visible);
+    $hidden = $svc->saveDraft($actor, 'post', [
+        'title' => 'Hidden Post', 'slug' => 'hidden-post', 'layout' => 'boxed', 'body' => '<p>x</p>',
+    ]);
+    $svc->publish($actor, $hidden);
+    $svc->setPrivate($actor, $hidden);
+
+    $owner = $svc->saveDraft($actor, 'post', [
+        'title' => 'Owner', 'slug' => 'owner-post', 'layout' => 'boxed', 'body' => '<p>x</p>',
+        'related_ids' => [$visible->id, $hidden->id],
+    ]);
+    $svc->publish($actor, $owner);
+
+    $pub = PublishedContent::where('content_id', $owner->id)->firstOrFail();
+    $related = app(QueryEngine::class)->related($pub);
+    expect($related->pluck('content_id')->all())->toBe([$visible->id]);
+});
+
+it('restores an old post revision (AC05)', function () {
+    $actor = blogActor();
+    $svc = app(ContentService::class);
+
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'V1', 'slug' => 'post-v1', 'layout' => 'boxed', 'body' => '<p>v1</p>',
+    ]);
+    $rev1 = $post->revisions()->latest('id')->first();
+
+    $post = $svc->saveDraft($actor, 'post', [
+        'title' => 'V2', 'slug' => 'post-v1', 'layout' => 'boxed', 'body' => '<p>v2</p>',
+    ], $post, $post->lock_version);
+
+    $restored = $svc->restore($actor, $post->fresh(), $rev1->id);
+    $snapshot = $restored->fresh()->revisions()->latest('id')->value('snapshot');
+    expect($snapshot['title'])->toBe('V1')
+        ->and($snapshot['body'])->toContain('v1');
+});
