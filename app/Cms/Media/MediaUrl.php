@@ -2,7 +2,15 @@
 namespace App\Cms\Media;
 use App\Models\{Media,MediaPreset,MediaVariant};
 use App\Cms\Core\Settings;
+use Illuminate\Support\Facades\Storage;
 final class MediaUrl {
+ /** CDN base for a media record: explicit media.cdn_url setting wins, else its profile's active CDN. */
+ public function cdnBaseFor(Media $m): ?string {
+    $setting = \App\Cms\Core\Security\UrlSafety::cdnBase((string)Settings::get('media.cdn_url',''));
+    if ($setting) return $setting;
+    $cdn = $m->storageProfile?->activeCdn();
+    return $cdn ? \App\Cms\Core\Security\UrlSafety::cdnBase($cdn->base_url) : null;
+ }
  public function url(?int $id,string $preset='original'): ?string {
     if(!$id || !($m=Media::find($id)) || $m->is_private) return null;
     $variant=null;
@@ -15,10 +23,27 @@ final class MediaUrl {
     if($variant){$mime='image/webp';foreach(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS as $candidate=>$extensions){if(in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),$extensions,true)){$mime=$candidate;break;}}}
     if(!isset(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime])||!in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime],true))return null;
     if(!str_starts_with($path,'media/'.$m->uuid.'/')||str_contains($path,'..')||!preg_match('~^[a-zA-Z0-9/_\.-]+$~D',$path))return null;
-    $cdn=(string)Settings::get('media.cdn_url','');
-    if($m->disk==='s3' && \App\Cms\Core\Security\UrlSafety::cdnBase($cdn)){
+    // CDN only serves public objects on remote/profile storage; changing the base
+    // setting or profile therefore reflects immediately on existing media.
+    $cdn = $this->cdnBaseFor($m);
+    if($cdn && ($m->disk==='s3' || $m->storage_profile_id)){
         return rtrim($cdn,'/').'/'.$path;
     }
     return route('cms.media',['uuid'=>$m->uuid,'variant'=>$variant?->id??'original']);
+ }
+ /**
+  * URL for private media: the authorized app route for local storage, a short-lived
+  * signed URL for remote disks. Never a CDN/public URL (no public fallback).
+  */
+ public function signedUrl(Media $m,int $minutes=15): ?string {
+    if (!$m->is_private) return $this->url($m->id);
+    if ($m->disk==='local') {
+        return route('cms.media',['uuid'=>$m->uuid,'variant'=>'original']);
+    }
+    try {
+        return Storage::disk($m->disk)->temporaryUrl($m->path, now()->addMinutes(max(1,min($minutes,60))));
+    } catch (\Throwable) {
+        return null;
+    }
  }
 }

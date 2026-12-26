@@ -1,5 +1,5 @@
 # STORAGE — Storage & CDN Profiles
-Phase V0.2 · P0 · NOT_STARTED
+Phase V0.2 · P0 · PARTIAL (profiles/CDN/resolver/migration/signed/invalidation verified locally 2026-12-26; cloud staging evidence open; see ../PROGRESS.md)
 Dependencies: MEDIA,SET
 
 ## Scope
@@ -23,13 +23,13 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] STORAGE-AC01: Local end-to-end
+- [x] STORAGE-AC01: Local end-to-end
 - [ ] STORAGE-AC02: S3 contract test plus opt-in staging integration
 - [ ] STORAGE-AC03: CloudFront URL mapping test and actual staging evidence distinct
-- [ ] STORAGE-AC04: changed CDN base reflects existing media
-- [ ] STORAGE-AC05: no secret leak
-- [ ] STORAGE-AC06: interrupted migration resumes
-- [ ] STORAGE-AC07: no public fallback for private
+- [x] STORAGE-AC04: changed CDN base reflects existing media
+- [x] STORAGE-AC05: no secret leak
+- [x] STORAGE-AC06: interrupted migration resumes
+- [x] STORAGE-AC07: no public fallback for private
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

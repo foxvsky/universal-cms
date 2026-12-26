@@ -80,14 +80,14 @@ final class MediaManager
         }
 
         $this->assertQuota($user, strlen($output));
-        $disk = $private ? 'local' : config('cms.media_disk');
-        abort_unless(in_array($disk, ['local','s3'], true), 500);
+        [$disk, $storageProfileId] = app(\App\Cms\Storage\StorageProfileResolver::class)->uploadTarget($private);
+        abort_unless(\App\Cms\Storage\StorageProfileResolver::isAllowedDisk($disk), 500);
         $uuid = (string) Str::uuid();
         $path = ($private ? 'private-media' : 'media')."/{$uuid}/v1/original.".$prepared['extension'];
         Storage::disk($disk)->put($path, $output, ['visibility'=>'private','ContentType'=>$prepared['mime']]);
         try {
             $media = Media::create(['uuid'=>$uuid,'name'=>$name,'alt'=>$alt,'title'=>$title,'caption'=>$caption,'folder_id'=>$folderId,'disk'=>$disk,'path'=>$path,'mime'=>$prepared['mime'],
-                'width'=>$prepared['width'],'height'=>$prepared['height'],'size'=>strlen($output),'sha256'=>$sha256,'is_private'=>$private,'owner_id'=>$user->id,'version'=>1,'status'=>'active']);
+                'width'=>$prepared['width'],'height'=>$prepared['height'],'size'=>strlen($output),'sha256'=>$sha256,'is_private'=>$private,'owner_id'=>$user->id,'version'=>1,'status'=>'active','storage_profile_id'=>$storageProfileId]);
         } catch (\Throwable $e) {
             Storage::disk($disk)->delete($path);
             throw $e;
@@ -102,7 +102,7 @@ final class MediaManager
     {
         $this->authorizeUpload($user);
         abort_if($media->is_private && $user->role !== 'super_admin' && (int)$media->owner_id !== (int)$user->id, 403);
-        abort_unless(in_array($media->disk, ['local','s3'], true), 500);
+        abort_unless(\App\Cms\Storage\StorageProfileResolver::isAllowedDisk($media->disk), 500);
         Validator::make(['alt'=>$alt], ['alt'=>'nullable|string|max:250'])->validate();
 
         $prepared = $this->prepareStaged($user, $staged);
@@ -128,6 +128,7 @@ final class MediaManager
             $variant->delete();
         }
         Audit::record('media.replace', 'media', $media->id, $user->id);
+        app(\App\Cms\Storage\CdnInvalidator::class)->queue($media->fresh(), [$oldPath, $path]);
         $this->dispatchThumbnails($media);
         return $media->fresh();
     }
@@ -215,7 +216,7 @@ final class MediaManager
             return $media->fresh();
         }
 
-        abort_unless(in_array($media->disk, ['local','s3'], true), 500);
+        abort_unless(\App\Cms\Storage\StorageProfileResolver::isAllowedDisk($media->disk), 500);
         $disk = Storage::disk($media->disk);
         abort_unless($disk->exists($media->path), 404);
         [$image, $mime] = $this->security->decode($this->security->readBounded($disk->readStream($media->path)), pathinfo($media->path, PATHINFO_EXTENSION));
@@ -264,6 +265,7 @@ final class MediaManager
         if ($oldPath !== $path) $disk->delete($oldPath);
         foreach (MediaVariant::where('media_id', $media->id)->get() as $variant) { $disk->delete($variant->path); $variant->delete(); }
         Audit::record('media.transform', 'media', $media->id, $user->id);
+        app(\App\Cms\Storage\CdnInvalidator::class)->queue($media->fresh(), [$oldPath, $path]);
         $this->dispatchThumbnails($media);
         return $media->fresh();
     }

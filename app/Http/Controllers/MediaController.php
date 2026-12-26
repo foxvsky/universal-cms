@@ -9,7 +9,7 @@ class MediaController {
     $path=$m->path;$mime=$m->mime;
     if($variant!=='original'){$v=MediaVariant::where('media_id',$m->id)->findOrFail($variant);$path=$v->path;$mime='image/webp';foreach(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS as $candidate=>$extensions){if(in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),$extensions,true)){$mime=$candidate;break;}}}
     $prefix=$m->is_private?'private-media':'media';
-    abort_unless(in_array($m->disk,['local','s3'],true)&&(!$m->is_private||$m->disk==='local'),404);
+    abort_unless(\App\Cms\Storage\StorageProfileResolver::isAllowedDisk($m->disk),404);
     abort_unless(isset(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime])
         && in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$mime],true)
         && str_starts_with($path,$prefix.'/'.$m->uuid.'/')

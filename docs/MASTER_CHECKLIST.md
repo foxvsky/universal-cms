@@ -74,22 +74,22 @@ Acceptance: [module spec](modules/MEDIA.md)
 
 ## STORAGE — Storage & CDN Profiles (V0.2, P0)
 
-- [ ] STORAGE-F01 Local
+- [x] STORAGE-F01 Local
 - [ ] STORAGE-F02 AWS S3
 - [ ] STORAGE-F03 CloudFront
 - [ ] STORAGE-F04 R2
 - [ ] STORAGE-F05 DigitalOcean Spaces
 - [ ] STORAGE-F06 MinIO/S3 compatible
 - [ ] STORAGE-F07 Bunny storage/CDN optional
-- [ ] STORAGE-F08 custom CDN
-- [ ] STORAGE-F09 multiple profiles
-- [ ] STORAGE-F10 module assignment
-- [ ] STORAGE-F11 connection test
-- [ ] STORAGE-F12 migration
-- [ ] STORAGE-F13 signed URLs
+- [x] STORAGE-F08 custom CDN
+- [x] STORAGE-F09 multiple profiles
+- [x] STORAGE-F10 module assignment
+- [x] STORAGE-F11 connection test
+- [x] STORAGE-F12 migration
+- [x] STORAGE-F13 signed URLs
 - [ ] STORAGE-F14 presigned upload
-- [ ] STORAGE-F15 invalidation
-- [ ] STORAGE-F16 cache busting
+- [x] STORAGE-F15 invalidation
+- [x] STORAGE-F16 cache busting
 
 Acceptance: [module spec](modules/STORAGE.md)
 
