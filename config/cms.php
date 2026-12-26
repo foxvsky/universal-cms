@@ -1,5 +1,6 @@
 <?php
 return [
+    'version' => '0.1.0-dev',
     'extensions'=>[], // Trusted developer classes deployed with code; never accept PHP from database.
     'modules'=>['users'=>['name'=>'Users','dependencies'=>[],'enabled'=>true],'settings'=>['name'=>'Settings','dependencies'=>['users'],'enabled'=>true]],
     'features'=>[],

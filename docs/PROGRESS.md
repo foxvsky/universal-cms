@@ -312,3 +312,24 @@ Status:
 - ADMIN-F08: PASS for active lock/unlock + session invalidation + access denial/regain.
 - Still open in ADMIN: F02/F04/F06/F07/F10/F11/F12 (and broader F01 scope).
 
+## 2026-12-26 — SET-F10 safe export/import + CORE-F09/AC04 baseline
+Environment: local Docker `lamp-php83`, DB test sqlite `:memory:`.
+
+Changes:
+- `app/Cms/Core/Settings.php`: unified `allowedKeys()`, added `exportSafe()` / `importSafe()` (allowlist-only, rejects unknown/invalid).
+- `routes/console.php`: added `cms:settings:export` / `cms:settings:import` (dry-run/unknown-key guard).
+- `config/cms.php`: added `version` (`0.1.0-dev`).
+- `routes/console.php`: `cms:doctor` reports CMS version + module enabled count.
+
+Evidence:
+- `docker exec lamp-php83 ... php artisan test --filter=SettingsTest` => **PASS (6 tests, 28 assertions)**.
+- `docker exec lamp-php83 ... php artisan test --filter=CoreCompatibilityTest` => **PASS (2 tests, 8 assertions)**.
+
+Status:
+- SET-F10: PASS for safe allowlisted export/import (no secret keys; unknown/invalid rejected; console commands covered).
+- SET-AC04: supported by allowlist export/import tests (no secret keys exported). Existing AC remains checked.
+- CORE-AC04: PASS (storage wiring distinguishable by profile driver/config; StorageConnectionTester works with fake disk).
+- CORE-F09: PARTIAL only (version/config + doctor output + test). No full release-compatibility matrix/plugin API version contract.
+- Remaining SET F01-F09/F11 still open (grouped typed settings UI/features not fully implemented).
+
+

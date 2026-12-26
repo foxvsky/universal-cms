@@ -1,5 +1,5 @@
 # SET — Typed System Settings
-Phase V0.1 · P0 · PARTIAL (SET-AC01/02/03/05/06 verified 2026-12-26; see ../PROGRESS.md)
+Phase V0.1 · P0 · PARTIAL (SET-AC01/02/03/04/05/06 and SET-F10 safe export/import verified 2026-12-26; see ../PROGRESS.md)
 Dependencies: CORE,ADMIN
 
 ## Scope

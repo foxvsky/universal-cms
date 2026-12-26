@@ -19,9 +19,13 @@ Artisan::command('cms:install',function(){
     $this->info('Đã tạo Super Admin. Đăng nhập tại /admin');return 0;
 })->purpose('Initialize a fresh CMS with interactive administrator credentials');
 Artisan::command('cms:doctor',function(){
+    $this->line('CMS '.config('cms.version','unknown'));
     $this->line('PHP '.PHP_VERSION);$this->line('Laravel '.app()->version());
     foreach(['pdo_mysql','gd','intl','mbstring','dom','fileinfo','openssl'] as $ext)$this->line($ext.': '.(extension_loaded($ext)?'OK':'MISSING'));
-    try{DB::connection()->getPdo();$this->info('Database reachable');}catch(Throwable){$this->error('Database unavailable');return 1;}
+    try{DB::connection()->getPdo();$this->info('Database reachable');}catch(Throwable $e){$this->error('Database unavailable');return 1;}
+    $modules=\App\Cms\Core\ModuleManifest::definitions();
+    $enabled=collect($modules)->filter(fn($m)=>($m['enabled']??true)!==false)->count();
+    $this->line('Modules: '.$enabled.'/'.count($modules).' enabled');
     $this->line('Media disk: '.config('cms.media_disk'));$this->line('Queue: '.config('queue.default'));return 0;
 });
 Artisan::command('cms:media:regenerate {--preset=}', function(){
@@ -144,6 +148,35 @@ Artisan::command('cms:security:check', function () {
     $this->warn('Configuration checks only; does not verify Apache, AWS, CSP compatibility, malware or penetration testing.');
     return $failed?1:0;
 })->purpose('Check security configuration without printing credentials');
+
+Artisan::command('cms:settings:export {--file=}', function () {
+    $data = \App\Cms\Core\Settings::exportSafe();
+    $json = json_encode($data, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    $file = $this->option('file');
+    if ($file) {
+        \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($file));
+        \Illuminate\Support\Facades\File::put($file, $json);
+        $this->info('Exported settings to '.$file);
+    } else {
+        $this->line($json);
+    }
+    return 0;
+})->purpose('Export safe allowlisted CMS settings (no secrets)');
+
+Artisan::command('cms:settings:import {file} {--dry-run}', function (string $file) {
+    if (!is_file($file)) { $this->error('File not found: '.$file); return 1; }
+    $payload = json_decode((string) file_get_contents($file), true);
+    if (!is_array($payload)) { $this->error('Invalid JSON object.'); return 1; }
+    $unknown = array_diff(array_keys($payload), \App\Cms\Core\Settings::allowedKeys());
+    if ($unknown !== []) { $this->error('Unknown keys: '.implode(',', $unknown)); return 1; }
+    if ($this->option('dry-run')) {
+        $this->line(json_encode(['mode'=>'dry-run','keys'=>array_keys($payload)], JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
+        return 0;
+    }
+    $imported = \App\Cms\Core\Settings::importSafe($payload);
+    $this->info('Imported settings: '.implode(',', $imported));
+    return 0;
+})->purpose('Import safe allowlisted CMS settings (validates; no secrets)');
 
 Artisan::command('cms:demo:solar {action=install} {--apply} {--dry-run} {--apply-brand} {--replace} {--force} {--recover}', function (string $action) {
     $allowed = ['install','cleanup','recover'];
