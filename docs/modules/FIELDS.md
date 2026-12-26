@@ -26,7 +26,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [ ] FIELDS-AC02: required conditional validation tested
 - [x] FIELDS-AC03: media fields use ID
 - [x] FIELDS-AC04: arbitrary field keys/operators rejected
-- [ ] FIELDS-AC05: revision and localization preserve values
+- [x] FIELDS-AC05: revision and localization preserve values
 - [x] FIELDS-AC06: no private field binding
 
 ## Test / evidence

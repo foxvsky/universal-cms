@@ -119,3 +119,43 @@ it('rejects unknown field keys and unknown operators in query filters (AC04)', f
     makeField('page', 'secret', 'text', ['is_public' => false]);
     expect(fn () => $q->query('page', null, 'latest', 'vi', ['secret' => 'x'])->get())->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
 });
+
+it('preserves custom field values across revisions, restore, and locale siblings (AC05)', function () {
+    $actor = fieldActor();
+    $svc = app(ContentService::class);
+    makeField('page', 'weight', 'number');
+    makeField('page', 'color', 'text');
+
+    $group = (string) \Illuminate\Support\Str::uuid();
+    $vi = $svc->saveDraft($actor, 'page', [
+        'title' => 'VI v1', 'slug' => 'vi-v1', 'layout' => 'boxed', 'body' => '<p>vi</p>',
+        'locale' => 'vi', 'translation_group' => $group,
+        'custom_fields' => ['weight' => 10, 'color' => 'red'],
+    ]);
+    $viRevision1 = $vi->revisions()->latest('id')->first();
+
+    // Update VI with different custom field values (new revision).
+    $vi = $svc->saveDraft($actor, 'page', [
+        'title' => 'VI v2', 'slug' => 'vi-v1', 'layout' => 'boxed', 'body' => '<p>vi2</p>',
+        'locale' => 'vi', 'translation_group' => $group,
+        'custom_fields' => ['weight' => 20, 'color' => 'blue'],
+    ], $vi, $vi->lock_version);
+    $viV2Snapshot = $vi->fresh()->revisions()->latest('id')->value('snapshot');
+    expect($viV2Snapshot['custom_fields'])->toMatchArray(['weight' => 20, 'color' => 'blue']);
+
+    // Restore revision 1: custom fields must go back to v1 values.
+    $restored = $svc->restore($actor, $vi->fresh(), $viRevision1->id);
+    $restoredSnapshot = $restored->fresh()->revisions()->latest('id')->value('snapshot');
+    expect($restoredSnapshot['custom_fields'])->toMatchArray(['weight' => 10, 'color' => 'red']);
+
+    // EN sibling in same translation group keeps its own independent values.
+    $en = $svc->saveDraft($actor, 'page', [
+        'title' => 'EN v1', 'slug' => 'en-v1', 'layout' => 'boxed', 'body' => '<p>en</p>',
+        'locale' => 'en', 'translation_group' => $group,
+        'custom_fields' => ['weight' => 99, 'color' => 'green'],
+    ]);
+    $enSnapshot = $en->revisions()->latest('id')->value('snapshot');
+    $viAfterEn = $restored->fresh()->revisions()->latest('id')->value('snapshot');
+    expect($enSnapshot['custom_fields'])->toMatchArray(['weight' => 99, 'color' => 'green'])
+        ->and($viAfterEn['custom_fields'])->toMatchArray(['weight' => 10, 'color' => 'red']);
+});
