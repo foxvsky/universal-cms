@@ -1,5 +1,5 @@
 # PAGE — Pages and Landing Pages
-Phase V0.3 · P0 · NOT_STARTED
+Phase V0.3 · P0 · PARTIAL
 Dependencies: CONTENT,MEDIA,FIELDS
 
 ## Scope
@@ -25,7 +25,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] PAGE-AC03: one homepage per locale
 - [x] PAGE-AC04: unpublishing home requires safe fallback or replacement
 - [x] PAGE-AC05: root route unique
-- [ ] PAGE-AC06: full-width/sidebar verified when layout implemented
+- [x] PAGE-AC06: full-width/sidebar verified when layout implemented
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

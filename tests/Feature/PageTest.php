@@ -170,3 +170,34 @@ it('keeps root page route unique per locale and handles conflicts (AC05)', funct
     $bad = $svc->saveDraft($actor, 'page', ['title' => 'Bad EN', 'slug' => 'bad', 'layout' => 'boxed', 'body' => '<p>x</p>', 'locale' => 'en', 'custom_path' => '/about-us']);
     expect(fn () => $svc->publish($actor, $bad))->toThrow(\Illuminate\Validation\ValidationException::class);
 });
+
+it('renders full-width and sidebar page layouts (AC06)', function () {
+    $actor = pageActor();
+    $svc = app(ContentService::class);
+
+    $full = $svc->saveDraft($actor, 'page', ['title' => 'Full Page', 'slug' => 'full-page', 'layout' => 'full', 'body' => '<p>full</p>']);
+    $svc->publish($actor, $full);
+    $fullPath = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($full->id);
+    $fullRes = $this->get($fullPath);
+    $fullRes->assertOk();
+    $fullHtml = (string) $fullRes->getContent();
+    expect($fullHtml)->toContain('content-layout full')
+        ->and($fullHtml)->not->toContain('<aside>');
+
+    $sidebar = $svc->saveDraft($actor, 'page', ['title' => 'Sidebar Page', 'slug' => 'sidebar-page', 'layout' => 'right', 'body' => '<p>side</p>']);
+    $svc->publish($actor, $sidebar);
+    $sidePath = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($sidebar->id);
+    $sideRes = $this->get($sidePath);
+    $sideRes->assertOk();
+    $sideHtml = (string) $sideRes->getContent();
+    expect($sideHtml)->toContain('content-layout right')
+        ->and($sideHtml)->toContain('<aside>');
+
+    $blank = $svc->saveDraft($actor, 'page', ['title' => 'Blank Page', 'slug' => 'blank-page', 'layout' => 'blank', 'body' => '<p>blank</p>']);
+    $svc->publish($actor, $blank);
+    $blankPath = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($blank->id);
+    $blankHtml = (string) $this->get($blankPath)->assertOk()->getContent();
+    expect($blankHtml)->toContain('content-layout blank')
+        ->and($blankHtml)->not->toContain('site-header')
+        ->and($blankHtml)->not->toContain('site-footer');
+});
