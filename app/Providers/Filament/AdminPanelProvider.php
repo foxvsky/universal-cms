@@ -16,11 +16,11 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 class AdminPanelProvider extends PanelProvider {
     public function panel(Panel $panel): Panel {
         return $panel->default()->id('admin')->path('admin')->login()->profile()->multiFactorAuthentication([\Filament\Auth\MultiFactor\App\AppAuthentication::make()->recoverable()->codeWindow(2)], isRequired: (bool)config('security.require_mfa'))->brandName('Universal CMS')->navigationGroups([
-                \Filament\Navigation\NavigationGroup::make('Nội dung')->icon('heroicon-o-document-text'),
-                \Filament\Navigation\NavigationGroup::make('Thư viện')->icon('heroicon-o-photo'),
-                \Filament\Navigation\NavigationGroup::make('Giao diện')->icon('heroicon-o-rectangle-group'),
-                \Filament\Navigation\NavigationGroup::make('Marketing')->icon('heroicon-o-chart-bar'),
-                \Filament\Navigation\NavigationGroup::make('Hệ thống')->icon('heroicon-o-cog-6-tooth'),
+                \Filament\Navigation\NavigationGroup::make('Nội dung'),
+                \Filament\Navigation\NavigationGroup::make('Thư viện'),
+                \Filament\Navigation\NavigationGroup::make('Giao diện'),
+                \Filament\Navigation\NavigationGroup::make('Marketing'),
+                \Filament\Navigation\NavigationGroup::make('Hệ thống'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->pages([Dashboard::class])->widgets([\App\Filament\Widgets\CmsHealth::class,\App\Filament\Widgets\SecurityHealth::class])

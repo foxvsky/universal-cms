@@ -28,12 +28,13 @@ it('assigns every concrete resource a sidebar group and icon', function () {
     expect($checked)->toBeGreaterThan(15);
 });
 
-it('defines ordered panel navigation groups with icons', function () {
+it('defines ordered panel navigation groups without group icons', function () {
+    // Filament 4 forbids group icons when items have icons (sidebar/group.blade.php throws).
     $panel = \Filament\Facades\Filament::getPanel('admin');
     $labels = [];
     foreach ($panel->getNavigationGroups() as $group) {
         $labels[] = (string) $group->getLabel();
-        expect($group->getIcon())->not->toBeEmpty();
+        expect($group->getIcon())->toBeEmpty();
     }
     expect($labels)->toBe(['Nội dung', 'Thư viện', 'Giao diện', 'Marketing', 'Hệ thống']);
 });
