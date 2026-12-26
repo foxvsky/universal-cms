@@ -21,11 +21,11 @@ Filament navigation group tương ứng: Core/System, Content, Appearance, Media
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
 
 ## Acceptance
-- [ ] TAX-AC01: Tree cycle rejected
+- [x] TAX-AC01: Tree cycle rejected
 - [ ] TAX-AC02: primary term deterministic
 - [ ] TAX-AC03: only published targets shown
 - [ ] TAX-AC04: cross-type related content works
-- [ ] TAX-AC05: deleting term with uses safe
+- [x] TAX-AC05: deleting term with uses safe
 - [ ] TAX-AC06: same taxonomy drives listing/filter/breadcrumb
 
 ## Test / evidence

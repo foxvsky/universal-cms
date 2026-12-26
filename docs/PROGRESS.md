@@ -12,7 +12,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | THUMB | V0.2 | PARTIAL | Pipeline verified; container GD lacks WebP/AVIF encoders. |
 | CONTENT | V0.3 | VERIFIED | Workflow/lifecycle verified at feature level 2026-12-26. |
 | FIELDS | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine-level). Admin UI/grouping/conditional visibility/defaults/locale/filter flags/missing field types/type-change dry-run still open. |
-| TAX | V0.3 | NOT_STARTED | — |
+| TAX | V0.3 | PARTIAL | AC01/AC05 evidenced 2026-12-26 (cycle guard + in-use delete blocked). AC02/03/04/06 open. |
 | PRODUCT | V0.3 | NOT_STARTED | — |
 | BLOG | V0.3 | NOT_STARTED | — |
 | PAGE | V0.3 | NOT_STARTED | — |
@@ -36,7 +36,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | RELEASE | V1.0 | NOT_STARTED | — |
 
 ## Current status checkpoint (2026-12-26, updated)
-PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **130 passed / 526 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **133 passed / 533 assertions** (`docker exec lamp-php83 sh -c 'cd /var/www/html1/laravels/universal-cms && php artisan test'`). Latest commits on `main` (local): (TAX slice follows), `2992b7c` FIELDS metadata flags/defaults, `22be1d6` FieldDefinition admin CRUD, `af38ba4` FIELDS AC02 conditional required, `dd049a2` FIELDS AC05 evidence, `42af284` FIELDS AC01/AC03/AC04/AC06 hardening, `6ab06e4` picker modal styling after admin review, `0c7776d` media library grid thumbnails-only, `9dc5f0a` popup media picker, `51a8ab5` CONTENT workflow completion.
 
 Done across recent rounds (evidence entries below): CORE-F02..F08/F04/F05, ADMIN-F05/F09, SET-AC02/AC03/F10 evidence, MENU schema + F10/F11 sidebar, MEDIA full F01-F19 + AC01-AC19 (popup picker, thumbnails-only in picker + library grid), STORAGE slice 1 (local PARTIAL), THUMB pipeline (PARTIAL, container GD lacks WebP/AVIF), CONTENT F01-F08 + AC01-AC07 (feature-test VERIFIED).
 
@@ -192,3 +192,6 @@ PARTIAL. Improved existing `FieldDefinitionResource` (Filament) into a usable mi
 
 ## FIELDS slice 5: metadata flags/default/group schema + admin form (2026-12-26)
 PARTIAL. Migration `2026_01_16_000002_add_metadata_flags_to_field_definitions.php` adds `group_name`, `default_value`, `is_translatable` (default true), `is_filterable` (default true, preserves existing public-filter behavior), `is_searchable`, `show_in_listing`, `show_in_detail`. `FieldDefinition` model fillable/casts updated. `FieldEngine` applies `default_value` when input key is missing (F19). `QueryEngine` now requires `is_filterable=true` (in addition to `is_public=true`) for field filters (F21 filter gate; search/display flags stored but not yet enforced). `FieldDefinitionResource` form/table updated with group/default/flags. Tests: FieldEngineTest +2 cases (default applied/overridden; non-filterable field rejected). Full suite: 130 passed / 526 assertions in container `lamp-php83`. Ticked FIELDS-F19 only; F17/F20/F21 remain open (schema present, enforcement/UX incomplete).
+
+## TAX slice 1: cycle guard + in-use delete safety (2026-12-26)
+PARTIAL (first TAX slice). `Term` model: parent/children relations + `wouldCreateCycle()` + saving guard throwing ValidationException on self/ancestor cycles. `TermResource`: excludes self from parent options, validates parent_id against cycles, shows taxonomy/parent columns. DB FKs already restrict deleting terms referenced by contents/published_term_links (safe). Tests: `tests/Feature/TaxonomyTest.php` (3 cases) covering AC01 (self + ancestor cycle rejected, valid move allowed) and AC05 (in-use term delete blocked, row retained), plus admin pages render. Full suite: 133 passed / 533 assertions in container `lamp-php83`. Ticked TAX-AC01, TAX-AC05. Not done: AC02 primary term deterministic test, AC03 only published targets shown, AC04 cross-type related content, AC06 taxonomy drives listing/filter/breadcrumb fully, term SEO/media/layout/slug, arbitrary taxonomy registration, manual/auto relation rules, two-way semantics, ordering.
