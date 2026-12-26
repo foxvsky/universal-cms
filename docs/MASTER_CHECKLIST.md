@@ -60,6 +60,10 @@ Acceptance: [module spec](modules/SET.md)
 - [ ] MEDIA-F07 checksum duplicate detection
 - [ ] MEDIA-F08 crop/rotate/flip/focal point
 - [ ] MEDIA-F09 replace
+- [ ] MEDIA-F10 visual thumbnail grid/list and folder navigation
+- [ ] MEDIA-F11 upload multiple files without requiring a chosen filename
+- [ ] MEDIA-F12 guarded import from URL (SSRF-safe)
+- [ ] MEDIA-F13 editor-integrated single/multiple media picker
 - [ ] MEDIA-F10 trash/restore
 - [ ] MEDIA-F11 usage
 - [ ] MEDIA-F12 private download

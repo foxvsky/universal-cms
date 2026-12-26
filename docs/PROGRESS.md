@@ -4,9 +4,9 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 
 | ID | Phase | State | Evidence |
 |---|---|---|---|
-| CORE | V0.1 | NOT_STARTED | — |
-| ADMIN | V0.1 | NOT_STARTED | — |
-| SET | V0.1 | NOT_STARTED | — |
+| CORE | V0.1 | PARTIAL | 8/9 F-items + AC01-AC06 ticked; only CORE-F09 (release compatibility) open. See checkpoint below. |
+| ADMIN | V0.1 | PARTIAL | F05 email reset + F09 login history done; AC01-AC06 verified earlier. Open: F01,F02,F04,F06,F07,F08,F10,F11,F12. |
+| SET | V0.1 | PARTIAL | F10 done; AC01-AC06 verified earlier. Open: F01-F09, F11. |
 | MEDIA | V0.2 | NOT_STARTED | — |
 | STORAGE | V0.2 | NOT_STARTED | — |
 | THUMB | V0.2 | NOT_STARTED | — |
@@ -21,7 +21,7 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | THEME | V0.5 | NOT_STARTED | — |
 | LAYOUT | V0.5 | NOT_STARTED | — |
 | WIDGET | V0.5 | NOT_STARTED | — |
-| MENU | V0.5 | NOT_STARTED | — |
+| MENU | V0.5 | PARTIAL | Schema baseline (menus.locale, menu_items, menu_assignments) + F10/F11 Filament sidebar groups/icons + AC07/AC08 done. Resolver/render pending ADR; AC09 open. |
 | QUERY | V0.6 | NOT_STARTED | — |
 | RENDER | V0.6 | NOT_STARTED | — |
 | BUILDER | V0.6 | NOT_STARTED | — |
@@ -34,6 +34,17 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | PRIV | V0.9 | NOT_STARTED | — |
 | OPS | V0.9 | NOT_STARTED | — |
 | RELEASE | V1.0 | NOT_STARTED | — |
+
+## Current status checkpoint (2026-12-26)
+PARTIAL overall. Runtime: Docker container `lamp-php83`, project path `/var/www/html1/laravels/universal-cms` (spelled `laravels`). Full suite: **62 passed / 231 assertions** (`php artisan test` in container). Latest commits: `23ccb4b` sidebar icon-conflict fix, `30b7ffa` MENU-F10/F11 sidebar groups+icons, `55b57e4` menu schema baseline, `478581e` CORE-F07 `cms:make`, `ba99eea` CORE-F08 contract tests, `e7513b8` CORE-F05 outbox, `30b2a82` CORE-F03 feature flags, `ecec742` CORE-F02, `46254fd` SET-F10/AC04, `d0dd710` CORE-F04, `c3ca956` CORE-AC05 (+ADMIN-F09 bundled), `d79d177` SET-AC03, `ecceb4c` SET-AC02, `9ff90a3` ADMIN-F05, `9e22657` CORE-AC03.
+
+Done this round: CORE-F02..F08 (feature flags, outbox `cms_outbox`+`cms:outbox:work`, `cms:make` scaffolding, plugin contract tests), ADMIN-F05 email reset, ADMIN-F09 login history, SET-AC02 reset, SET-AC03 versioned update (409), content transfer test, menu schema, Filament sidebar reorganization (5 groups in order: Nội dung, Thư viện, Giao diện, Marketing, Hệ thống; per-item heroicons — group icons intentionally absent because Filament 4 throws when group and item icons coexist).
+
+Open: CORE-F09 release compatibility; ADMIN F01,F02,F04,F06,F07,F08,F10,F11,F12; SET F01-F09,F11; MENU resolver/render + AC09 (needs ADR before coding); all V0.2+ modules (MEDIA/STORAGE/THUMB/CONTENT/... NOT_STARTED at acceptance level, starter source exists per checkpoints below). Production gates still open (HTTPS, mandatory MFA, CSP enforce, WebP/GD, dedicated DB user, operator login smoke).
+
+Spec note: uncommitted MEDIA spec additions (MEDIA-AC08..AC11, MEDIA-F10..F13 visual library/upload/URL-import/picker) duplicate existing IDs MEDIA-F10..F12 (trash/usage/private) in MASTER_CHECKLIST — renumber before implementing MEDIA.
+
+Next suggested: CORE-F09 release compatibility, then ADMIN-F07 sessions or SET-F01..F09 settings groups; MENU resolver only after ADR.
 
 ## Status vocabulary
 NOT_STARTED; IN_PROGRESS; PARTIAL (implemented but not proven); BLOCKED; VERIFIED (acceptance evidence exists); DEFERRED (explicitly out of release scope).

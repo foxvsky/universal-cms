@@ -17,7 +17,7 @@ Dependencies: CORE,ADMIN,SET
 - trash then purge after grace
 
 ## Admin / UI
-Filament navigation group tương ứng: Core/System, Content, Appearance, Media, SEO, Marketing hoặc Operations. Resource CRUD khi phù hợp; form theo schema, searchable lists, pagination, bulk actions authorized, empty/loading/error state, Vietnamese labels. Audit sensitive changes. Render preview isolated; hide unavailable capabilities.
+Build a visual media library with thumbnail grid/list views, folder creation/navigation, search/filter, and clear empty/loading/error states. Support selecting one or multiple existing items, and opening the same picker from editor fields/nodes. Upload one or many files without requiring a user-defined filename; generate safe storage keys and use the original filename only as editable metadata. Allow importing media from a URL only through an explicit authorized flow with SSRF protections, strict scheme/host/IP validation, redirect revalidation, timeouts, and byte limits; never fetch arbitrary URLs unchecked. Show per-file progress and errors for batch uploads/imports. Keep Vietnamese labels, audit sensitive actions, and hide unavailable capabilities.
 
 ## Data / interfaces
 Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS.md. Không thêm bảng hoặc contract trùng engine khác. Validate input + domain invariants; lưu media/content refs thay URL; public reads chỉ published projection. Nếu cần thay đổi schema, bổ sung ADR trước.
@@ -30,6 +30,10 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [ ] MEDIA-AC05: private access 403
 - [ ] MEDIA-AC06: usage prevents purge
 - [ ] MEDIA-AC07: optional video/PDF reports missing capability
+- [ ] MEDIA-AC08: visual library supports folder create/navigation and thumbnail browsing
+- [ ] MEDIA-AC09: batch upload accepts files without requiring a chosen storage name and reports each result
+- [ ] MEDIA-AC10: URL import validates destination and content, blocks SSRF, and enforces redirect, timeout, and size limits
+- [ ] MEDIA-AC11: editor media picker can browse folders, preview thumbnails, and select one or multiple media IDs
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.
