@@ -228,3 +228,6 @@ Wired `TableOfContents` into `SiteController::show()` and `ContentPreviewControl
 
 ## PAGE admin action: set homepage (2026-12-26)
 Added "Đặt làm homepage" header action on Page edit screen (publish permission) calling `ContentService::setHomepage()` with friendly validation notification; unpublish action also shows friendly homepage-guard error. Test: PageTest asserts action label visible on edit page. Full suite: 151 passed / 598 assertions in container `lamp-php83`.
+
+## PAGE admin UX: homepage replacement on unpublish (2026-12-26)
+Added optional "Homepage thay thế" select to Page unpublish action; passes replacement to `ContentService::unpublish()` so admin can satisfy AC04 guard from UI. Full suite still 151 passed / 598 assertions (lamp-php83). No new automated UI interaction test added for this modal field.
