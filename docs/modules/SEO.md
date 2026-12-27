@@ -26,6 +26,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] SEO-AC04: JSON-LD escaped and truthful
 - [x] SEO-AC05: changed slug updates menu/breadcrumb/sitemap
 - [x] SEO-AC06: repeated metadata flags
+- [x] SEO-AC08: taxonomy/archive canonicals and sitemap entries follow URL registry; filters/search are noindex and tags default noindex
 - [ ] SEO-AC07: external scans SSRF restricted — BLOCKED (2026-12-26): no external scan feature exists; SSRF boundary not implemented
 
 ## Test / evidence

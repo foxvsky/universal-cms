@@ -12,12 +12,12 @@ class StorageProfileResource extends Resource {
  protected static \BackedEnum | string | null $navigationIcon='heroicon-o-cog-6-tooth';
  protected static \UnitEnum | string | null $navigationGroup='Hệ thống';
  protected static ?string $model=StorageProfile::class;
- protected static ?string $modelLabel='Storage profile';
- protected static ?string $pluralModelLabel='Storage profile';
+ protected static ?string $modelLabel='Kho lưu trữ';
+ protected static ?string $pluralModelLabel='Kho lưu trữ';
  public static function form(Schema $schema):Schema{return $schema->components([
    TextInput::make('key')->label('Khóa')->required()->maxLength(64)->regex('/^[a-z0-9_-]+$/')->unique(ignoreRecord:true),
-   Select::make('driver')->label('Driver')->options(['local'=>'Local','s3'=>'S3 / tương thích S3'])->required()->default('local'),
-   Select::make('assigned_module')->label('Gán cho module')->options(['media'=>'Media'])->placeholder('Chưa gán'),
+   Select::make('driver')->label('Loại lưu trữ')->options(['local'=>'Máy chủ','s3'=>'S3 / tương thích S3'])->required()->default('local'),
+   Select::make('assigned_module')->label('Gán cho module')->options(['media'=>'Thư viện'])->placeholder('Chưa gán'),
    Toggle::make('active')->label('Kích hoạt')->default(true),
    Textarea::make('config_json_text')->label('Cấu hình JSON (bucket, endpoint, region...)')->rows(3)
      ->afterStateHydrated(fn($component,$state,$record)=>$component->state($record?->config_json?json_encode($record->config_json,JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT):$state))

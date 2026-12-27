@@ -26,6 +26,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] PAGE-AC04: unpublishing home requires safe fallback or replacement
 - [x] PAGE-AC05: root route unique
 - [x] PAGE-AC06: full-width/sidebar verified when layout implemented
+- [x] PAGE-AC07: opt-in nested canonical paths update on parent move and historical paths redirect directly to the current page
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

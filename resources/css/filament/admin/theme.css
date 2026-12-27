@@ -1,0 +1,29 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../tokens.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+.fi-body {
+    font-family: var(--cms-font-sans);
+}
+
+/* Keep the editor's native horizontal tabs discoverable and easy to reach on touch. */
+.fi-sc-tabs .fi-tabs {
+    overscroll-behavior-inline: contain;
+    scrollbar-color: var(--primary-500) transparent;
+    scrollbar-width: thin;
+    touch-action: pan-x;
+}
+
+.fi-sc-tabs .fi-tabs > button {
+    min-height: 2.75rem;
+    scroll-snap-align: start;
+}
+
+@media (max-width: 40rem) {
+    .fi-sc-tabs .fi-tabs {
+        padding-bottom: 0.25rem;
+        scroll-snap-type: x proximity;
+    }
+}

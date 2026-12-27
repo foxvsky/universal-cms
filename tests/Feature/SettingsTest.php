@@ -28,6 +28,32 @@ it('accepts valid settings and reads updates immediately', function () {
     expect(Settings::get('site.name'))->toBe('Renamed');
 });
 
+it('renders grouped settings screens only for users with settings access', function () {
+    $admin = \App\Models\User::create(['name'=>'Settings Admin','email'=>'settings-admin@example.test','password'=>'FixtureOnly_123!','role'=>'super_admin','active'=>true]);
+    $editor = \App\Models\User::create(['name'=>'SEO','email'=>'settings-seo@example.test','password'=>'FixtureOnly_123!','role'=>'seo','active'=>true]);
+    $this->actingAs($admin)->get('/admin/settings/configure')->assertOk()->assertSee('Thông tin website')->assertSee('Đường dẫn nội dung')->assertSee('URL CDN HTTPS');
+    $this->flushSession();
+    $this->actingAs($editor)->get('/admin/settings/configure')->assertForbidden();
+});
+
+it('saves grouped settings through the existing validator and versioned service', function () {
+    $admin = \App\Models\User::create(['name'=>'Settings Admin','email'=>'settings-save@example.test','password'=>'FixtureOnly_123!','role'=>'super_admin','active'=>true]);
+    Setting::create(['key'=>'site.name','value'=>'Before','version'=>0]);
+
+    \Livewire\Livewire::actingAs($admin)->test(\App\Filament\Pages\ManageSettings::class)
+        ->fillForm([
+            'site'=>['name'=>'After','description'=>'','hotline'=>'','footer'=>'Universal CMS','cta_label'=>'','cta_path'=>'','home'=>['eyebrow'=>'']],
+            'url'=>['product'=>'/san-pham/{slug}','post'=>'/tin-tuc/{slug}','page'=>'/{slug}'],
+            'media'=>['cdn_url'=>''],
+            'theme'=>['primary'=>'#0f766e','secondary'=>'#f59e0b','radius'=>'16'],
+        ])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Settings::get('site.name'))->toBe('After')
+        ->and((int)Setting::where('key','site.name')->value('version'))->toBe(1);
+});
+
 it('SET-F10/AC04: exports only allowlisted non-secret settings', function () {
     Setting::updateOrCreate(['key' => 'site.name'], ['value' => 'Solar']);
     Setting::updateOrCreate(['key' => 'site.description'], ['value' => 'Desc']);
@@ -72,4 +98,14 @@ it('SET-F10: settings export/import console commands are safe', function () {
     $this->artisan('cms:settings:import', ['file' => $file, '--dry-run' => true])->assertExitCode(1);
 
     @unlink($file);
+});
+
+it('requires explicit URL dry-run/apply for canonical route pattern changes', function () {
+    Setting::updateOrCreate(['key'=>'url.post'],['value'=>'/tin-tuc/{slug}']);
+    expect(fn()=>Settings::update('url.post','/blog/{slug}'))->toThrow(ValidationException::class)
+        ->and(fn()=>Settings::update('url.page_hierarchical','1'))->toThrow(ValidationException::class)
+        ->and(fn()=>Settings::importSafe(['url.post'=>'/blog/{slug}']))->toThrow(ValidationException::class)
+        ->and(fn()=>Settings::importSafe(['url.taxonomy_hierarchical'=>'1']))->toThrow(ValidationException::class)
+        ->and(fn()=>Settings::reset('url.post'))->toThrow(RuntimeException::class);
+    expect(Settings::get('url.post'))->toBe('/tin-tuc/{slug}');
 });

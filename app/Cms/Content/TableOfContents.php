@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 final class TableOfContents
 {
     /**
-     * @return array{html:string,items:array<int,array{id:string,text:string,level:int}>}
+     * @return array{html:string,items:array<int,array{id:string,text:string,level:int,index:int}>}
      */
     public function build(string $html): array
     {
@@ -30,7 +30,7 @@ final class TableOfContents
         $items = [];
         $used = [];
         $xpath = new \DOMXPath($dom);
-        $nodes = $xpath->query('.//h2|.//h3', $root);
+        $nodes = $xpath->query('.//h2|.//h3|.//h4', $root);
         if ($nodes) {
             foreach ($nodes as $node) {
                 if (!$node instanceof \DOMElement) continue;
@@ -47,7 +47,7 @@ final class TableOfContents
                 }
                 $used[] = $id;
                 $node->setAttribute('id', $id);
-                $items[] = ['id' => $id, 'text' => $text, 'level' => $level];
+                $items[] = ['id' => $id, 'text' => $text, 'level' => $level, 'index' => count($items)];
             }
         }
 
@@ -57,5 +57,30 @@ final class TableOfContents
         }
 
         return ['html' => $out, 'items' => $items];
+    }
+
+    /** @param array<int, array{id:string,text:string,level:int,index?:int}> $items */
+    public function nest(array $items): array
+    {
+        $tree = [];
+        $parents = [&$tree];
+        $levels = [];
+
+        foreach ($items as $item) {
+            $level = max(2, min(4, (int) $item['level']));
+            while (count($levels) > 0 && end($levels) >= $level) {
+                array_pop($levels);
+                array_pop($parents);
+            }
+
+            $node = $item + ['children' => []];
+            $index = count($parents) - 1;
+            $parents[$index][] = $node;
+            $childIndex = array_key_last($parents[$index]);
+            $parents[] = &$parents[$index][$childIndex]['children'];
+            $levels[] = $level;
+        }
+
+        return $tree;
     }
 }

@@ -1,14 +1,15 @@
 <?php
 namespace App\Cms\Content;
-use App\Models\PublishedContent;
+use App\Models\{PublishedContent,Term};
 use Illuminate\Database\Eloquent\Builder;
 final class QueryEngine {
  public function query(string $type,?int $term=null,string $order='latest',?string $locale=null,array $fields=[]): Builder {
     abort_unless(app(TypeRegistry::class)->exists($type),404);
-    abort_unless(in_array($order,['latest','featured','name','price_asc'],true),422);
+    abort_unless(in_array($order,['latest','featured','name'],true) || ($type==='product' && $order==='price_asc'),422);
     abort_unless(in_array($locale??app()->getLocale(),['vi','en'],true),422);
     $q=PublishedContent::ofType($type)->where('locale',$locale??app()->getLocale());
     if ($term!==null) $q->where(fn($w)=>$w->where('term_id',$term)->orWhereExists(fn($sub)=>$sub->selectRaw('1')->from('published_term_links')->whereColumn('published_term_links.published_content_id','published_contents.id')->where('term_id',$term)));
+    $fields=array_filter($fields,fn($value)=>$value!==null&&(!is_string($value)||trim($value)!==''));
     abort_if(count($fields)>10,422);
     foreach($fields as $key=>$value){
         if(!is_string($key)||!preg_match('/^[a-z][a-z0-9_]{0,63}$/D',$key))abort(422);
@@ -23,6 +24,21 @@ final class QueryEngine {
     }
     match($order){'name'=>$q->orderBy('title'),'price_asc'=>$q->orderBy('price'),'featured'=>$q->orderByDesc('featured')->orderByDesc('published_at'),default=>$q->orderByDesc('published_at')};
     return $q->orderByDesc('id');
+ }
+
+ /** Shared published query for term landing pages, including cross-type tags. */
+ public function taxonomyQuery(Term $term,string $locale='vi'):Builder {
+    $types=match($term->taxonomy){
+        'post_category','post_tag'=>['post'],
+        'product_category','product_tag'=>['product'],
+        'tag'=>['post','product'],
+        default=>[],
+    };
+    $types=array_values(array_filter($types,fn($type)=>app(TypeRegistry::class)->exists($type)));
+    abort_if($types===[],404);
+    return PublishedContent::query()->whereIn('type',$types)->where('locale',$locale)
+        ->where(fn($query)=>$query->where('term_id',$term->id)->orWhereExists(fn($sub)=>$sub->selectRaw('1')->from('published_term_links')->whereColumn('published_term_links.published_content_id','published_contents.id')->where('term_id',$term->id)))
+        ->orderByDesc('published_at')->orderByDesc('id');
  }
 
  private function applyFieldFilter($sub,string $fieldType,mixed $value): void {

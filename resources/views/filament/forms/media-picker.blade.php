@@ -84,6 +84,7 @@
     x-data="mediaPicker({
         statePath: @js($statePath),
         multiple: @js($isMultipleSelection),
+        publicOnly: @js($publicOnly ?? false),
         initialSelected: @js($initialIds),
         canUpload: @js($canUpload ?? false),
     })"
@@ -302,6 +303,7 @@
             return {
                 statePath: opts.statePath,
                 multiple: !!opts.multiple,
+                publicOnly: !!opts.publicOnly,
                 canUpload: !!opts.canUpload,
                 selected: opts.initialSelected || [],
                 draft: [],
@@ -320,6 +322,7 @@
                         var params = new URLSearchParams({ page: page, per_page: 24 });
                         if (this.q) params.set('q', this.q);
                         if (this.folderId) params.set('folder_id', this.folderId);
+                        if (this.publicOnly) params.set('public_only', '1');
                         var res = await fetch('/media-picker/search?' + params.toString(), {
                             headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
                             credentials: 'same-origin',

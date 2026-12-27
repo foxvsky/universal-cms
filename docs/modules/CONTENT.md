@@ -13,6 +13,7 @@ Dependencies: CORE,ADMIN,MEDIA
 - keep published pointer while editing
 - scheduled job idempotent
 - restore creates draft
+- shared body editor stores stable media IDs, keeps media usage per revision, and snapshots whether the generated H2/H3/H4 table of contents is enabled
 
 ## Admin / UI
 Filament navigation group tương ứng: Core/System, Content, Appearance, Media, SEO, Marketing hoặc Operations. Resource CRUD khi phù hợp; form theo schema, searchable lists, pagination, bulk actions authorized, empty/loading/error state, Vietnamese labels. Audit sensitive changes. Render preview isolated; hide unavailable capabilities.

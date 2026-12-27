@@ -1,28 +1,10 @@
 @extends('cms.layout',['blank'=>($s['layout']??'')==='blank'])
-@section('title',e(($s['seo_title']??'')?:$s['title']))
-@section('description',e(($s['seo_description']??'')?:($s['excerpt']??'')))
-@section('seo')
-@if($record->translation_group)
-@foreach(\App\Models\PublishedContent::where('translation_group',$record->translation_group)->get() as $translation)
-@php($translationPath=app(\App\Cms\Routing\UrlRegistry::class)->pathFor($translation->content_id))
-@if($translationPath && empty($translation->snapshot['noindex']))<link rel="alternate" hreflang="{{ $translation->locale }}" href="{{ rtrim(config('app.url'),'/').$translationPath }}">@endif
-@endforeach
-@endif
-<link rel="canonical" href="{{ rtrim(config('app.url'),'/').$canonical }}">
-<meta name="robots" content="{{ !empty($s['noindex'])?'noindex,follow':'index,follow' }}">
-<meta property="og:title" content="{{ ($s['seo_title']??'')?:$s['title'] }}">
-<meta property="og:description" content="{{ ($s['seo_description']??'')?:($s['excerpt']??'') }}">
-@php($og=app(\App\Cms\Media\MediaUrl::class)->url($s['featured_media_id']??null,'og-image'))
-@if($og)<meta property="og:image" content="{{ $og }}">@endif
-@php($structured=app(\App\Cms\Content\SeoResolver::class)->schema($record,$canonical,$og))
-<script type="application/ld+json">{!! json_encode($structured,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) !!}</script>
-@endsection
 @section('content')
 @php($layout=$s['layout']??'boxed')
 <div class="container section"><div class="content-layout {{ $layout }}">
 @if(in_array($layout,['left','both']))<aside>@include('cms.widgets',['area'=>'left'])</aside>@endif
 <article class="content">
-@if($hero=app(\App\Cms\Media\MediaUrl::class)->url($s['hero_media_id']??null,'banner-desktop'))<picture>@if($heroMobile=app(\App\Cms\Media\MediaUrl::class)->url($s['hero_mobile_media_id']??null,'banner-mobile'))<source media="(max-width:640px)" srcset="{{ $heroMobile }}">@endif<img src="{{ $hero }}" alt="{{ $s['title'] }}"></picture>@endif
+@if($hero=app(\App\Cms\Media\MediaUrl::class)->url($s['hero_media_id']??null,'banner-desktop'))@php($heroMedia=\App\Models\Media::query()->whereKey((int)$s['hero_media_id'])->where('is_private',false)->first())<picture>@if($heroMobile=app(\App\Cms\Media\MediaUrl::class)->url($s['hero_mobile_media_id']??null,'banner-mobile'))<source media="(max-width:640px)" srcset="{{ $heroMobile }}">@endif<img src="{{ $hero }}" alt="{{ $heroMedia?->alt ?: $s['title'] }}" @if($heroMedia?->width)width="{{ $heroMedia->width }}"@endif @if($heroMedia?->height)height="{{ $heroMedia->height }}"@endif></picture>@endif
 @php($breadcrumbs = app(\App\Cms\Content\Breadcrumbs::class)->forPublished($record, $s))
 <nav class="muted breadcrumb" aria-label="Breadcrumb">
 @foreach($breadcrumbs as $i => $crumb)
@@ -33,18 +15,51 @@
 <h1>{{ $s['title'] }}</h1>
 @if(!empty($s['excerpt']))<p class="muted">{{ $s['excerpt'] }}</p>@endif
 @php($image=app(\App\Cms\Media\MediaUrl::class)->url($s['featured_media_id']??null,$record->type==='product'?'product-detail':'blog-cover'))
-@if($image)@php($srcset=app(\App\Cms\Media\MediaUrl::class)->srcset($s['featured_media_id']??null,['admin-thumb','product-card','product-detail','blog-cover']))<img loading="lazy" @if($srcset)srcset="{{ $srcset }}" sizes="(max-width: 768px) 100vw, 960px" @endif src="{{ $image }}" alt="{{ $s['title'] }}" width="960" style="margin:20px 0">@endif
-@if($record->type==='product' && $record->price!==null)<p class="price text-xl">{{ number_format((float)$record->price,0,',','.') }} ₫</p>@endif
-@if(!empty($s['gallery']))<div class="gallery">@foreach($s['gallery'] as $id) @if($src=app(\App\Cms\Media\MediaUrl::class)->url((int)$id,'product-card'))<img src="{{ $src }}" loading="lazy" alt="{{ $s['title'] }}">@endif @endforeach</div>@endif
+@if($image && $record->type!=='product')@php($srcset=app(\App\Cms\Media\MediaUrl::class)->srcset($s['featured_media_id']??null,['admin-thumb','product-card','product-detail','blog-cover']))<img loading="lazy" @if($srcset)srcset="{{ $srcset }}" sizes="(max-width: 768px) 100vw, 960px" @endif src="{{ $image }}" alt="{{ $s['title'] }}" width="960" style="margin:20px 0">@endif
+@if($record->type==='product')
+@php($price=app(\App\Cms\Content\PricePresenter::class)->present($s['price']??$record->price,$s['sale_price']??null,$s['currency']??null))
+@if($price['quote_only'])<p class="price-quote">Liên hệ báo giá</p>@else<p class="price text-xl">@if($price['on_sale'])<span class="price-original">{{ $price['original'] }}</span>@endif{{ $price['current'] }}</p>@endif
+@endif
+@if($record->type==='product')
+@php($galleryIds=array_values(array_unique(array_filter(array_merge([$s['featured_media_id']??null],$s['gallery']??[])))))
+@php($galleryMedia=\App\Models\Media::query()->whereIn('id',$galleryIds)->where('is_private',false)->get()->keyBy('id'))
+@php($galleryItems=collect($galleryIds)->map(fn($id)=>$galleryMedia->get((int)$id))->filter()->values())
+<section class="product-gallery" data-product-gallery aria-label="Thư viện ảnh {{ $s['title'] }}">
+  @if($galleryItems->isEmpty())
+    <div class="gallery-fallback" role="img" aria-label="Chưa có hình ảnh cho sản phẩm">Chưa có hình ảnh cho sản phẩm</div>
+  @else
+    <div class="product-gallery-stage">
+      <div class="swiper" data-gallery-main>
+        <div class="swiper-wrapper">
+          @foreach($galleryItems as $index=>$media)
+            @php($src=app(\App\Cms\Media\MediaUrl::class)->url((int)$media->id,'product-detail'))
+            <div class="swiper-slide">
+              @if($src)<button class="gallery-image-button" type="button" data-gallery-zoom aria-label="Phóng to {{ $media->alt ?: $s['title'] }}"><img data-gallery-image src="{{ $src }}" alt="{{ $media->alt ?: $s['title'] }}" width="{{ $media->width }}" height="{{ $media->height }}" @if($index>0)loading="lazy"@else fetchpriority="high"@endif></button><div class="gallery-fallback" data-gallery-image-fallback hidden role="img" aria-label="Ảnh sản phẩm không khả dụng">Ảnh không khả dụng</div>
+              @else<div class="gallery-fallback" role="img" aria-label="Ảnh sản phẩm không khả dụng">Ảnh không khả dụng</div>@endif
+            </div>
+          @endforeach
+        </div>
+      </div>
+      @if($galleryItems->count()>1)
+        <div class="gallery-controls"><button type="button" data-gallery-prev aria-label="Ảnh trước">‹</button><span data-gallery-count aria-live="polite">1 / {{ $galleryItems->count() }}</span><button type="button" data-gallery-next aria-label="Ảnh tiếp theo">›</button></div>
+        <div class="gallery-thumbnails" role="group" aria-label="Chọn ảnh sản phẩm">
+          @foreach($galleryItems as $index=>$media)
+            @php($thumb=app(\App\Cms\Media\MediaUrl::class)->thumbnailUrl($media,'product-card') ?: app(\App\Cms\Media\MediaUrl::class)->thumbnailUrl($media,'admin-thumb'))
+            @if($thumb)<button type="button" data-gallery-thumb="{{ $index }}" aria-label="Hiện ảnh {{ $index+1 }}: {{ $media->alt ?: $s['title'] }}" aria-current="{{ $index===0?'true':'false' }}"><img src="{{ $thumb }}" alt="" width="96" height="96" loading="lazy"></button>
+            @else<button type="button" class="gallery-thumb-fallback" data-gallery-thumb="{{ $index }}" aria-label="Hiện ảnh {{ $index+1 }}: {{ $media->alt ?: $s['title'] }}" aria-current="{{ $index===0?'true':'false' }}">{{ $index+1 }}</button>@endif
+          @endforeach
+        </div>
+      @endif
+    </div>
+    <dialog class="gallery-lightbox" data-gallery-lightbox aria-label="Phóng to ảnh sản phẩm"><button type="button" data-gallery-close class="gallery-lightbox-close">Đóng</button><img data-gallery-lightbox-image alt=""></dialog>
+  @endif
+</section>
+@elseif(!empty($s['gallery']))<div class="gallery">@foreach($s['gallery'] as $id) @if($src=app(\App\Cms\Media\MediaUrl::class)->url((int)$id,'product-card'))<img src="{{ $src }}" loading="lazy" alt="{{ $s['title'] }}">@endif @endforeach</div>@endif
 @include('cms.widgets',['area'=>'before-content'])
 @if(!empty($toc))
 <nav class="toc" aria-label="Mục lục">
   <strong>Mục lục</strong>
-  <ul>
-    @foreach($toc as $item)
-      <li class="toc-level-{{ (int)($item['level'] ?? 2) }}"><a href="#{{ $item['id'] }}">{{ $item['text'] }}</a></li>
-    @endforeach
-  </ul>
+  @include('cms.toc-list',['items'=>$toc])
 </nav>
 @endif
 <div class="content-body">{!! $body !!}</div>@include('cms.widgets',['area'=>'after-content'])

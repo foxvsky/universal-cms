@@ -1,4 +1,6 @@
 # Prompt khởi động dự án
+> **Ưu tiên kế tiếp:** thực hiện một feature vertical slice duy nhất về dữ liệu kiểm thử Solar và frontend Solar theo `prompts/PRIORITY-SOLAR-SITE-TEST.md`. Đây là phạm vi ưu tiên trước các feature website mới; audit capability hiện có trước, không giả định module trong spec đã triển khai.
+
 Bạn là coding agent của Universal CMS Framework. Đọc AGENTS.md và toàn bộ tài liệu theo read order. Đây là SPEC, không kết luận code tồn tại. Trước khi sửa:
 1. Xác định root repo, git status (không reset), PHP/Composer/Node/MySQL/Docker runtime, composer.json/package.json và version constraints, .env.example (không đọc/hiển thị credentials thật).
 2. Nếu project trống, đề xuất khởi tạo Laravel 12 + Filament 4 theo tài liệu chính thức đã kiểm chứng; nếu Laravel đã tồn tại, giữ cấu trúc và audit tương thích. Không tự thay đổi major hoặc chạy destructive migration.

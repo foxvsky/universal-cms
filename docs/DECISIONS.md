@@ -25,6 +25,7 @@ Status **proposed baseline** (await implementation validation); scope changes re
 | 020 | private files authorized signed access separate from public CDN | avoids accidental private disclosure |
 | 021 | public data binding allowlist; no evaluation | blocks template injection |
 | 022 | neutral default starter theme, Vietnamese UI defaults | reusable for different brands |
+| 025 | one extensible URL registry for content, taxonomy and archives | additive target kind/id/locale fields; retain global path uniqueness and old canonical paths until explicit dry-run/apply; see [ADR-025](adr/ADR-025-url-taxonomy-registry.md) |
 
 ## Starter implementation deviations (not final ADRs)
 Temporary fixed-role authorization, one-locale content + snapshot read model, simple string allowlisted settings, no outbox, public-only media scope, flat menu, no arbitrary bindings. These are narrowing decisions for initial vertical slice; not accepted final architecture substitutions. See IMPLEMENTATION_STATUS.md and migrate toward existing approved design before stable release.
@@ -37,3 +38,6 @@ Accepted direction: contents is the shared identity and lifecycle; products, pos
 
 ## ADR-024 — Security by default, shared LAMP local
 Existing Docker LAMP preferred; exact mount and DB service to be verified, virtual host universal-cms.local/public only. Isolated compose is fallback on 8080. Security is mandatory Core and prior engines reused. Normalize uploaded photos (not byte-preserving), limit supported formats, keep older media unchanged pending audit. TOTP via Filament, require for production after enrollment, encrypted credentials; CSP report-only by default with staged public enforcement, not admin yet. No arbitrary remote fetch or executable plugin installation. Do not claim release readiness until evidence.
+
+## ADR-025 — Unified URL registry for content, taxonomy and archives
+Accepted for implementation 2026-12-26. See [full ADR](adr/ADR-025-url-taxonomy-registry.md) for additive schema, compatibility, explicit bulk migration, rollback guard and consequences. The shared dev database was not migrated.

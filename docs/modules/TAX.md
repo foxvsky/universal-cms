@@ -1,5 +1,5 @@
 # TAX — Taxonomy and Relationships
-Phase V0.3 · P0 · NOT_STARTED
+Phase V0.3 · P0 · PARTIAL
 Dependencies: CONTENT,FIELDS
 
 ## Scope
@@ -13,6 +13,7 @@ Dependencies: CONTENT,FIELDS
 - resolve relation manually first then related taxonomy via QueryEngine
 - reciprocal relation has explicit semantics
 - dedupe/exclude self
+- create category landing routes through the shared URL registry; do not create a taxonomy-only router
 
 ## Admin / UI
 Filament navigation group tương ứng: Core/System, Content, Appearance, Media, SEO, Marketing hoặc Operations. Resource CRUD khi phù hợp; form theo schema, searchable lists, pagination, bulk actions authorized, empty/loading/error state, Vietnamese labels. Audit sensitive changes. Render preview isolated; hide unavailable capabilities.
@@ -27,6 +28,7 @@ Theo bảng logical schema trong ../DATABASE.md và interface trong ../CONTRACTS
 - [x] TAX-AC04: cross-type related content works
 - [x] TAX-AC05: deleting term with uses safe
 - [x] TAX-AC06: same taxonomy drives listing/filter/breadcrumb
+- [x] TAX-AC07: category landing renders term metadata, canonical/robots, hierarchy links, pagination and published-only query; tags are noindex by default
 
 ## Test / evidence
 Unit tests cho validation/logic; feature tests qua HTTP/Filament policy và persistence; integration theo dependencies, failure/retry khi có I/O; browser smoke khi có UI. Record command, actual result, environment, date and artifact in PROGRESS. Fakes không chứng minh cloud production.

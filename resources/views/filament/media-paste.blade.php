@@ -35,3 +35,4 @@
     });
 })();
 </script>
+@vite('resources/js/admin-editor.js')

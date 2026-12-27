@@ -36,7 +36,7 @@ final class ContentService {
             'title'=>'required|string|max:250','slug'=>'required|string|max:180','custom_path'=>'nullable|string|max:240','excerpt'=>'nullable|string|max:1000',
             'body'=>'nullable|string|max:500000','featured_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'gallery'=>'nullable|array|max:30','gallery.*'=>['integer','distinct',Rule::exists('media','id')->where('is_private',0)],
             'hero_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'hero_mobile_media_id'=>['nullable','integer',Rule::exists('media','id')->where('is_private',0)],'related_ids'=>'nullable|array|max:24','related_ids.*'=>'integer|distinct|exists:contents,id','term_id'=>'nullable|exists:terms,id','parent_id'=>['nullable','integer',Rule::exists('contents','id')->where('type','page')],'sku'=>['nullable','string','max:100',Rule::unique('products','sku')->ignore($record?->id,'content_id')],'price'=>'nullable|numeric|min:0|max:999999999999999','sale_price'=>'nullable|numeric|min:0|max:999999999999999','currency'=>['nullable','string','size:3','regex:/^[A-Z]{3}$/'],
-            'custom_fields'=>'nullable|array|max:100','blocks'=>'nullable|array|max:40','term_ids'=>'nullable|array|max:30','term_ids.*'=>'integer|distinct|exists:terms,id','locale'=>['nullable',Rule::in(['vi','en'])],'translation_group'=>'nullable|uuid','template_key'=>'nullable|exists:cms_templates,key','featured'=>'nullable|boolean','layout'=>['required',Rule::in(array_keys(config('cms.layouts')))],'seo_title'=>'nullable|string|max:250','seo_description'=>'nullable|string|max:1000','noindex'=>'nullable|boolean',
+            'custom_fields'=>'nullable|array|max:100','blocks'=>'nullable|array|max:40','term_ids'=>'nullable|array|max:30','term_ids.*'=>'integer|distinct|exists:terms,id','locale'=>['nullable',Rule::in(['vi','en'])],'translation_group'=>'nullable|uuid','template_key'=>'nullable|exists:cms_templates,key','featured'=>'nullable|boolean','layout'=>['required',Rule::in(array_keys(config('cms.layouts')))],'seo_title'=>'nullable|string|max:250','seo_description'=>'nullable|string|max:1000','noindex'=>'nullable|boolean','toc_enabled'=>'nullable|boolean',
         ])->after(function($validator) use ($type,$record){
             if ($type === 'product') {
                 $price = $validator->getData()['price'] ?? null;
@@ -56,23 +56,33 @@ final class ContentService {
             }
         })->validate();
         $v['body']=$this->sanitizer->clean($v['body']??'');
+        $bodyMediaIds = app(ContentBodyRenderer::class)->mediaIds($v['body']);
+        if ($bodyMediaIds && \App\Models\Media::query()->whereIn('id', $bodyMediaIds)->where('is_private', false)->count() !== count($bodyMediaIds)) {
+            throw ValidationException::withMessages(['body' => 'Ảnh nội dung không tồn tại hoặc là media riêng tư.']);
+        }
+        if ($bodyMediaIds) $v['body'] = app(ContentBodyRenderer::class)->render($v['body']);
         $v['custom_fields']=app(FieldEngine::class)->validate($type,$v['custom_fields']??[]);
         $v['blocks']=app(\App\Cms\Rendering\BlockEngine::class)->validate($v['blocks']??[]);
         $v['locale']=$v['locale']??$record?->locale??'vi';
         $v['translation_group']=$v['translation_group']??$record?->translation_group??(string)Str::uuid();
         $v['featured']=(bool)($v['featured']??$record?->featured??false);
+        $v['toc_enabled']=(bool)($v['toc_enabled']??$record?->toc_enabled??true);
         $v['noindex']=(bool)($v['noindex']??$record?->noindex??false);
         if(Content::where('translation_group',$v['translation_group'])->where('locale',$v['locale'])->when($record,fn($q)=>$q->where('id','!=',$record->id))->exists())throw ValidationException::withMessages(['locale'=>'Nhóm dịch đã có ngôn ngữ này.']);
         if(!empty($v['translation_group']) && ($peer=Content::where('translation_group',$v['translation_group'])->first()) && $peer->type!==$type)throw ValidationException::withMessages(['translation_group'=>'Nhóm dịch phải cùng loại nội dung.']);
         if (!empty($v['custom_path'])) $v['custom_path']=$this->urls->normalize($v['custom_path']);
         if ($type!=='product') {$v['sku']=null;$v['price']=null;$v['sale_price']=null;$v['currency']=null;} else { $v['currency'] = $v['currency'] ?? 'VND'; }
         try {
-            return DB::transaction(function() use ($actor,$type,$v,$record,$expectedVersion){
+            return DB::transaction(function() use ($actor,$type,$v,$record,$expectedVersion,$bodyMediaIds){
                 $content=$record ? Content::lockForUpdate()->findOrFail($record->id) : new Content(['uuid'=>(string)Str::uuid(),'type'=>$type]);
                 if ($record && ($content->type!==$type || $content->lock_version!==$expectedVersion)) throw ValidationException::withMessages(['title'=>'Bản nháp đã thay đổi. Hãy tải lại trang.']);
                 $content->fill(\Illuminate\Support\Arr::except($v,ContentDetails::FIELDS));$content->workflow='draft';$content->schedule_at=null;$content->scheduled_revision_id=null;$content->scheduled_by=null;$content->lock_version=($content->lock_version??0)+1;$content->save();
                 $this->details->write($content,$v,$record===null);
-                ContentRevision::create(['content_id'=>$content->id,'revision_no'=>$content->lock_version,'snapshot'=>$this->snapshot($content),'actor_id'=>$actor->id]);
+                $revision=ContentRevision::create(['content_id'=>$content->id,'revision_no'=>$content->lock_version,'snapshot'=>$this->snapshot($content),'actor_id'=>$actor->id]);
+                foreach ($bodyMediaIds as $sortOrder => $mediaId) {
+                    $media = \App\Models\Media::find($mediaId);
+                    if ($media) app(\App\Cms\Media\MediaManager::class)->registerUsage($media, 'content-body', $content->id, 'inline', $revision->id, $sortOrder);
+                }
                 Audit::record('draft.saved','content',$content->id,$actor->id);
                 return $content;
             });
@@ -88,7 +98,7 @@ final class ContentService {
         }
     }
     private function snapshot(Content $c): array {
-        return $c->only(['title','slug','custom_path','featured_media_id','gallery','related_ids','term_id','featured','seo_title','seo_description','noindex','term_ids','locale','translation_group']) + $this->details->read($c);
+        return $c->only(['title','slug','custom_path','featured_media_id','gallery','related_ids','term_id','featured','seo_title','seo_description','noindex','toc_enabled','term_ids','locale','translation_group']) + $this->details->read($c);
     }
     public function publish(User $actor,Content $record,?int $scheduledRevision=null): void {
         $this->authorize($actor,'content.publish');

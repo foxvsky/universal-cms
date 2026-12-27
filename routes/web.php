@@ -1,8 +1,8 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{SiteController,MediaController};
-Route::get('/',[SiteController::class,'home']);
-Route::get('/search',[SiteController::class,'search'])->middleware('throttle:60,1');
+Route::get('/',[SiteController::class,'home'])->name('cms.home');
+Route::get('/search',[SiteController::class,'search'])->middleware('throttle:60,1')->name('cms.search');
 Route::get('/sitemap.xml',[SiteController::class,'sitemap']);
 Route::get('/robots.txt',[SiteController::class,'robots']);
 Route::get('/media/{uuid}/{variant?}',MediaController::class)->whereUuid('uuid')->where('variant','original|[0-9]+')->name('cms.media');

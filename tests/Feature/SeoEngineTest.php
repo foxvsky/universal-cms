@@ -109,6 +109,51 @@ it('escapes JSON-LD and includes only truthful fields (AC04)', function () {
         ->and($html)->not->toContain('"aggregateRating"');
 });
 
+it('renders valid home JSON-LD graph and avoids invented quote-only product offers', function () {
+    $home=(string)$this->get('/')->assertOk()->getContent();
+    preg_match('/<script type="application\\/ld\\+json">(.*?)<\\/script>/s',$home,$match);
+    $data=json_decode($match[1]??'',true);
+    expect(json_last_error())->toBe(JSON_ERROR_NONE)
+        ->and($home)->toContain('<h1>')
+        ->and($data['@context']??null)->toBe('https://schema.org')
+        ->and($data['@graph'][0]['@type']??null)->toBe('Organization')
+        ->and($data['@graph'][1]['@type']??null)->toBe('WebSite');
+
+    $actor=seoActor();
+    $service=app(ContentService::class);
+    $product=$service->saveDraft($actor,'product',['title'=>'Quote only','slug'=>'quote-only-seo','layout'=>'boxed','body'=>'<p>Quote</p>','price'=>null,'currency'=>null]);
+    $service->publish($actor,$product);
+    $url=app(\App\Cms\Routing\UrlRegistry::class)->pathFor($product->id);
+    $html=(string)$this->get($url)->assertOk()->getContent();
+    preg_match('/<script type="application\\/ld\\+json">(.*?)<\\/script>/s',$html,$match);
+    $schema=json_decode($match[1]??'',true);
+    $productSchema=collect($schema['@graph']??[$schema])->first(fn($entry)=>($entry['@type']??null)==='Product');
+    expect(json_last_error())->toBe(JSON_ERROR_NONE)
+        ->and($productSchema)->not->toBeNull()
+        ->and($productSchema)->not->toHaveKey('offers')
+        ->and($productSchema)->not->toHaveKey('aggregateRating');
+});
+
+it('uses the same sale amount for visible product price and Product JSON-LD', function () {
+    $actor = seoActor();
+    $service = app(ContentService::class);
+    $product = $service->saveDraft($actor, 'product', [
+        'title' => 'Price alignment', 'slug' => 'price-alignment', 'layout' => 'boxed', 'body' => '<p>Price test</p>',
+        'price' => 100, 'sale_price' => 80, 'currency' => 'USD',
+    ]);
+    $service->publish($actor, $product);
+    $path = app(\App\Cms\Routing\UrlRegistry::class)->pathFor($product->id);
+    $response = $this->get($path)->assertOk();
+    $html = $response->getContent();
+    preg_match('/<script type="application\\/ld\\+json">(.*?)<\\/script>/s', $html, $match);
+    $graph = json_decode($match[1] ?? '', true);
+    $schema = collect($graph['@graph'] ?? [$graph])->first(fn ($entry) => ($entry['@type'] ?? null) === 'Product');
+
+    expect($html)->toContain(app(\App\Cms\Content\PricePresenter::class)->present(100, 80, 'USD')['current'])
+        ->and($schema['offers']['price'] ?? null)->toBe('80')
+        ->and($schema['offers']['priceCurrency'] ?? null)->toBe('USD');
+});
+
 it('updates sitemap canonical after slug change (AC05)', function () {
     $actor = seoActor();
     $svc = app(ContentService::class);

@@ -32,10 +32,15 @@ final class BlockEngine {
             'text'=>app(HtmlSanitizer::class)->clean($d['html']??''),
             'heading'=>'<h2>'.e($d['text']??'').'</h2>',
             'binding'=>'<p>'.e(app(BindingResolver::class)->resolve((string)($d['path']??''),$snapshot)).'</p>',
-            'button'=>preg_match('~^/(?:[a-z0-9_-]+/)*[a-z0-9_-]*$~D',$d['path']??'')?'<a class="button-link" href="'.e($d['path']).'">'.e($d['label']??'').'</a>':'',
+            'button'=>$this->button($d),
             default=>app(ComponentRegistry::class)->render($key,$d),
         };
     }
     return $out;
+ }
+ private function button(array $data):string{
+    $path=app(\App\Cms\Appearance\MenuResolver::class)->path(['path'=>$data['path']??'']);
+    if($path)return '<a class="button-link" href="'.e($path).'">'.e($data['label']??'').'</a>';
+    return auth()->user()?->can('viewAny',\App\Models\Menu::class)?'<span class="cms-component-warning" role="status">Nút “'.e($data['label']??''). '” không trỏ tới nội dung hoặc form đang hoạt động.</span>':'';
  }
 }

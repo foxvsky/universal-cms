@@ -16,12 +16,12 @@ class ContentPreviewController {
         'snapshot'=>$snapshot,'published_at'=>now(),
     ]);
     $blocks=app(BlockEngine::class)->render($snapshot['template_blocks']??[],$snapshot).app(BlockEngine::class)->render($snapshot['blocks']??[],$snapshot);
-    $body=app(ShortcodeRenderer::class)->render($snapshot['body']??'').$blocks;
+    $body=app(ShortcodeRenderer::class)->render(app(\App\Cms\Content\ContentBodyRenderer::class)->render($snapshot['body']??'')).$blocks;
     $toc = [];
-    if ($record->type === 'post') {
+    if (($snapshot['toc_enabled'] ?? true) && preg_match('/<h[2-4](?:\s|>)/i', $body)) {
         $built = app(\App\Cms\Content\TableOfContents::class)->build($body);
         $body = $built['html'];
-        $toc = $built['items'];
+        $toc = app(\App\Cms\Content\TableOfContents::class)->nest($built['items']);
     }
     return response(view('cms.detail',['record'=>$record,'s'=>$snapshot,'body'=>$body,'toc'=>$toc,'canonical'=>'/preview']),200,['X-Robots-Tag'=>'noindex, nofollow','Cache-Control'=>'private, no-store']);
  }

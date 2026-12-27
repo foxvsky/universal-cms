@@ -4,7 +4,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use App\Models\User;
 class AppServiceProvider extends ServiceProvider {
- public function register():void { $this->app->singleton(\App\Cms\Extension\ExtensionRegistry::class); }
+ public function register():void { $this->app->singleton(\App\Cms\Extension\ExtensionRegistry::class); $this->app->scoped(\App\Cms\Routing\UrlRegistry::class); }
  public function boot(): void {
     \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function($event){
         \App\Cms\Core\Audit::record('security.login','user',$event->user->getAuthIdentifier(),$event->user->getAuthIdentifier());

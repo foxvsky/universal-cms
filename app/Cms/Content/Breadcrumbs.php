@@ -31,9 +31,20 @@ final class Breadcrumbs
                 $items[] = $item;
             }
         } else {
-            $label = $record->type === 'product' ? 'Sản phẩm' : ($record->type === 'post' ? 'Bài viết' : 'Nội dung');
-            $url = app(\App\Cms\Content\TypeRegistry::class)->exists($record->type) ? '/catalog/' . $record->type : null;
+            $label = $record->type === 'product' ? 'Sản phẩm' : ($record->type === 'post' ? 'Tin tức' : 'Nội dung');
+            $url = in_array($record->type,['product','post'],true) ? app(UrlRegistry::class)->archivePath($record->type,(string)$record->locale) : null;
             $items[] = ['label' => $label, 'url' => $url];
+            $termId=(int)($snapshot['term_id']??0);
+            if($termId && ($term=\App\Models\Term::query()->find($termId))){
+                $kind=match($term->taxonomy){'post_category'=>'post_category','product_category'=>'product_category','post_tag','product_tag','tag'=>'tag',default=>null};
+                if($kind){
+                    foreach($term->breadcrumb() as $termCrumb){
+                        $termRecord=\App\Models\Term::query()->find($termCrumb['id']);
+                        $termUrl=$termRecord?app(UrlRegistry::class)->pathForTarget($kind,(int)$termRecord->id,(string)$record->locale):null;
+                        $items[]=['label'=>$termCrumb['name'],'url'=>$termUrl];
+                    }
+                }
+            }
         }
 
         $items[] = ['label' => (string) ($snapshot['title'] ?? $record->title), 'url' => null];

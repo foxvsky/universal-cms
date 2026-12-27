@@ -18,6 +18,6 @@ class CmsLeadResource extends Resource {
     Textarea::make('details')->label('Thông tin đã đồng ý cung cấp')->disabled()->dehydrated(false)->rows(10),
     Select::make('status')->options(['new'=>'Mới','contacted'=>'Đã liên hệ','closed'=>'Đã xử lý'])->required(),
  ]);}
- public static function table(Table $table):Table{return $table->columns([TextColumn::make('id'),TextColumn::make('form_id'),TextColumn::make('status')->badge(),TextColumn::make('expires_at')->dateTime(),TextColumn::make('created_at')->dateTime()])->recordActions([EditAction::make()]);}
+ public static function table(Table $table):Table{return $table->columns([TextColumn::make('id')->label('Mã lead'),TextColumn::make('form_id')->label('Mã biểu mẫu'),TextColumn::make('status')->label('Trạng thái')->badge()->formatStateUsing(fn(string $state)=>match($state){'new'=>'Mới','contacted'=>'Đã liên hệ','closed'=>'Đã xử lý',default=>$state}),TextColumn::make('expires_at')->label('Hết hạn lúc')->dateTime(),TextColumn::make('created_at')->label('Tiếp nhận lúc')->dateTime()])->recordActions([EditAction::make()]);}
  public static function getPages():array{return ['index'=>Pages\ListRecords::route('/'),'edit'=>Pages\EditRecord::route('/{record}/edit')];}
 }

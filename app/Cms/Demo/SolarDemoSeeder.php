@@ -3,7 +3,7 @@
 namespace App\Cms\Demo;
 
 use App\Cms\Content\ContentService;
-use App\Models\{CmsForm, Content, Media, Menu, Setting, Slider, Term, UrlRoute, User};
+use App\Models\{CmsForm, Content, Media, MediaPreset, Menu, Setting, Slider, Term, UrlRoute, User};
 use Illuminate\Support\Facades\{DB, File, Schema, Storage};
 use Illuminate\Support\Str;
 
@@ -16,7 +16,7 @@ final class SolarDemoSeeder
     }
 
     /** @return array<string,mixed> */
-    public function install(bool $apply = false, bool $applyBrand = false): array
+    public function install(bool $apply = false, bool $applyBrand = false, bool $includePaginationFixtures = true): array
     {
         $manifestPath = $this->manifestPath();
         if (File::exists($manifestPath)) {
@@ -34,17 +34,28 @@ final class SolarDemoSeeder
             'installed_at' => now()->toIso8601String(),
             'env' => app()->environment(),
             'db' => (string) config('database.connections.' . config('database.default') . '.database'),
-            'ids' => ['media' => [], 'terms' => [], 'contents' => [], 'forms' => [], 'sliders' => [], 'menus' => []],
+            'ids' => ['media' => [], 'media_presets' => [], 'terms' => [], 'contents' => [], 'forms' => [], 'sliders' => [], 'menus' => []],
             'menu_backup' => null,
+            'menu_created' => false,
+            'slider_backup' => null,
+            'slider_created' => false,
             'settings_backup' => [],
         ];
 
-        return DB::transaction(function () use ($actor, $applyBrand, $manifest, $manifestPath, $plan) {
-            $manifest['menu_backup'] = Menu::where('key', 'primary')->first()?->only(['name', 'items', 'locale']);
+        return DB::transaction(function () use ($actor, $applyBrand, $includePaginationFixtures, $manifest, $manifestPath, $plan) {
+            $existingMenu = app(\App\Cms\Appearance\MenuResolver::class)->activeMenu('primary', 'vi');
+            $manifest['menu_backup'] = $existingMenu?->only(['name', 'items', 'locale']);
+            $manifest['menu_backup_id'] = $existingMenu?->id;
+            $manifest['menu_created'] = !$existingMenu;
+            $existingSlider = Slider::where('key', 'homepage-slider')->first();
+            $manifest['slider_backup'] = $existingSlider?->only(['name', 'items', 'autoplay', 'delay', 'loop', 'active', 'display_config']);
+            $manifest['slider_created'] = !$existingSlider;
+            $presets = $this->createMediaPresets($manifest);
             $media = $this->createMedia($manifest);
+            $this->generateDemoVariants($media, $presets);
             $terms = $this->createTerms($manifest);
             $form = $this->createForm($manifest);
-            $contents = $this->createContents($actor, $media, $terms, $form, $manifest);
+            $contents = $this->createContents($actor, $media, $terms, $form, $manifest, $includePaginationFixtures);
             $this->createSlider($media, $manifest);
             $this->updateMenu($contents, $manifest);
             if ($applyBrand) {
@@ -66,6 +77,7 @@ final class SolarDemoSeeder
         $contentIds = Content::where('slug', 'like', 'solar-%')->pluck('id')->all();
         $termIds = Term::where('slug', 'like', 'solar-%')->pluck('id')->all();
         $mediaIds = Media::where('name', 'like', 'Solar Demo -%')->pluck('id')->all();
+        $mediaPresetIds = MediaPreset::whereIn('key', ['solar-demo-card', 'solar-demo-thumb'])->pluck('id')->all();
         $formIds = CmsForm::where('key', 'bao-gia-solar')->pluck('id')->all();
         $sliderIds = Slider::where('key', 'homepage-slider')->where('name', 'like', '%Solar Demo%')->pluck('id')->all();
         $menu = Menu::where('key', 'primary')->first();
@@ -74,7 +86,7 @@ final class SolarDemoSeeder
             'recovered_at' => now()->toIso8601String(),
             'env' => app()->environment(),
             'db' => (string) config('database.connections.' . config('database.default') . '.database'),
-            'ids' => ['media' => $mediaIds, 'terms' => $termIds, 'contents' => $contentIds, 'forms' => $formIds, 'sliders' => $sliderIds, 'menus' => $menu ? [$menu->id] : []],
+            'ids' => ['media' => $mediaIds, 'media_presets' => $mediaPresetIds, 'terms' => $termIds, 'contents' => $contentIds, 'forms' => $formIds, 'sliders' => $sliderIds, 'menus' => $menu ? [$menu->id] : []],
             'menu_backup' => null,
             'settings_backup' => [],
         ];
@@ -94,7 +106,7 @@ final class SolarDemoSeeder
         if (!is_array($manifest) || ($manifest['marker'] ?? '') !== self::MARKER) {
             throw new \RuntimeException('Manifest Solar demo không hợp lệ.');
         }
-        $summary = ['media' => count($manifest['ids']['media'] ?? []), 'terms' => count($manifest['ids']['terms'] ?? []), 'contents' => count($manifest['ids']['contents'] ?? []), 'forms' => count($manifest['ids']['forms'] ?? []), 'sliders' => count($manifest['ids']['sliders'] ?? []), 'menu_restore' => !empty($manifest['menu_backup'])];
+        $summary = ['media' => count($manifest['ids']['media'] ?? []), 'media_presets' => count($manifest['ids']['media_presets'] ?? []), 'terms' => count($manifest['ids']['terms'] ?? []), 'contents' => count($manifest['ids']['contents'] ?? []), 'forms' => count($manifest['ids']['forms'] ?? []), 'sliders' => count($manifest['ids']['sliders'] ?? []), 'menu_restore' => !empty($manifest['menu_backup'])];
         if (!$apply) {
             return ['mode' => 'dry-run', 'cleanup' => $summary];
         }
@@ -112,9 +124,28 @@ final class SolarDemoSeeder
                     DB::table('contents')->whereIn('id', $contentIds)->delete();
                 }
             }
-            foreach (($manifest['ids']['sliders'] ?? []) as $id) { Slider::whereKey($id)->delete(); }
+            if (!empty($manifest['slider_created'])) {
+                foreach (($manifest['ids']['sliders'] ?? []) as $id) { Slider::whereKey($id)->delete(); }
+            }
             foreach (($manifest['ids']['forms'] ?? []) as $id) { DB::table('cms_leads')->where('form_id', $id)->delete(); CmsForm::whereKey($id)->delete(); }
-            foreach (($manifest['ids']['terms'] ?? []) as $id) { DB::table('published_term_links')->where('term_id', $id)->delete(); Term::whereKey($id)->delete(); }
+            foreach (($manifest['ids']['terms'] ?? []) as $id) {
+                $term = Term::find($id);
+                if ($term && Schema::hasColumn('url_registry','target_kind')) {
+                    $kind = match ($term->taxonomy) {
+                        'post_category' => 'post_category',
+                        'product_category' => 'product_category',
+                        'post_tag','product_tag','tag' => 'tag',
+                        default => null,
+                    };
+                    if ($kind) {
+                        $routeIds = DB::table('url_registry')->where('target_kind',$kind)->where('target_id',$term->id)->pluck('id');
+                        DB::table('canonical_urls')->where('target_kind',$kind)->where('target_id',$term->id)->delete();
+                        DB::table('url_registry')->whereIn('id',$routeIds)->delete();
+                    }
+                }
+                DB::table('published_term_links')->where('term_id', $id)->delete();
+                Term::whereKey($id)->delete();
+            }
             foreach (($manifest['ids']['media'] ?? []) as $id) {
                 $media = Media::find($id);
                 if ($media) {
@@ -126,11 +157,23 @@ final class SolarDemoSeeder
                     $media->delete();
                 }
             }
+            foreach (($manifest['ids']['media_presets'] ?? []) as $id) MediaPreset::whereKey($id)->delete();
             if (!empty($manifest['menu_backup'])) {
-                Menu::where('key', 'primary')->update($manifest['menu_backup']);
+                Menu::whereKey($manifest['menu_backup_id'] ?? ($manifest['ids']['menus'][0] ?? null))->update($manifest['menu_backup']);
+            } elseif (!empty($manifest['menu_created'])) {
+                Menu::whereIn('id', $manifest['ids']['menus'] ?? [])->delete();
             }
-            foreach (($manifest['settings_backup'] ?? []) as $key => $value) {
-                Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+            if (!empty($manifest['slider_backup'])) {
+                Slider::whereIn('id', $manifest['ids']['sliders'] ?? [])->update($manifest['slider_backup']);
+            } elseif (!empty($manifest['slider_created'])) {
+                Slider::whereIn('id', $manifest['ids']['sliders'] ?? [])->delete();
+            }
+            foreach (($manifest['settings_backup'] ?? []) as $key => $backup) {
+                if (is_array($backup) && !empty($backup['exists'])) {
+                    Setting::updateOrCreate(['key' => $key], ['value' => $backup['value']]);
+                } else {
+                    Setting::where('key', $key)->delete();
+                }
             }
             File::delete($manifestPath);
         });
@@ -147,10 +190,15 @@ final class SolarDemoSeeder
     private function plan(): array
     {
         return [
-            'terms' => 7,
+            'terms' => 8,
             'media' => 8,
-            'products' => 5,
-            'posts' => 3,
+            'media_presets' => 2,
+            'published_products' => 36,
+            'draft_products' => 4,
+            'published_posts' => 75,
+            'draft_posts' => 8,
+            'pagination' => '24 per page; post categories split 38/37, primary product category has 29 published products',
+            'product_gallery' => 'Each published product has 5–8 generated demo images; all demo media has descriptive alt and generated Solar Demo thumbnail variants',
             'pages' => 4,
             'forms' => 1,
             'sliders' => 1,
@@ -170,23 +218,53 @@ final class SolarDemoSeeder
 
     private function makeImage(string $label, string $bg, string $fg): string
     {
-        $w = 1280; $h = 720;
+        $ratios = [[640,360],[480,480],[480,640],[720,480],[540,720],[720,405],[600,600],[480,720]];
+        $index = (int) (hexdec(substr(hash('sha256', $label), 0, 2)) % count($ratios));
+        [$w, $h] = $ratios[$index];
         $img = imagecreatetruecolor($w, $h);
         $bgc = $this->hex($img, $bg);
         $fgc = $this->hex($img, $fg);
         $acc = $this->hex($img, '#F59E0B');
         imagefilledrectangle($img, 0, 0, $w, $h, $bgc);
-        imagefilledrectangle($img, 0, 0, $w, 120, $this->hex($img, '#0F172A'));
-        imagefilledrectangle($img, 60, 500, 520, 560, $acc);
+        imagefilledrectangle($img, 0, 0, $w, (int) ($h * .16), $this->hex($img, '#0F172A'));
+        imagefilledrectangle($img, (int) ($w * .05), (int) ($h * .70), (int) ($w * .48), (int) ($h * .78), $acc);
         for ($i = 0; $i < 5; $i++) {
-            imagefilledrectangle($img, 700 + ($i * 70), 220 + ($i * 10), 760 + ($i * 70), 420 + ($i * 10), $fgc);
+            $left = (int) ($w * (.54 + $i * .075));
+            imagefilledrectangle($img, $left, (int) ($h * (.30 + $i * .012)), min($w - 1, $left + (int) ($w * .07)), (int) ($h * .60), $fgc);
         }
-        $text = mb_strtoupper($label);
-        imagestring($img, 5, 60, 45, 'SOLAR DEMO', $acc);
-        imagestring($img, 5, 60, 580, $text, $this->hex($img, '#FFFFFF'));
-        imagestring($img, 4, 60, 620, 'Du lieu kiem thu - khong dung production', $this->hex($img, '#D1D5DB'));
+        imagestring($img, 4, 18, max(8, (int) ($h * .06)), 'SOLAR DEMO', $acc);
+        imagestring($img, 3, 18, (int) ($h * .84), substr(mb_strtoupper($label), 0, 48), $this->hex($img, '#FFFFFF'));
+        imagestring($img, 2, 18, (int) ($h * .92), 'DU LIEU TEST - KHONG DUNG PRODUCTION', $this->hex($img, '#D1D5DB'));
         ob_start(); imagepng($img); $bytes = ob_get_clean(); imagedestroy($img);
         return $bytes;
+    }
+
+    /** @param array<string,mixed> $manifest @return array<string,MediaPreset> */
+    private function createMediaPresets(array &$manifest): array
+    {
+        $presets = [];
+        foreach ([
+            'solar-demo-card' => [480, 360],
+            'solar-demo-thumb' => [120, 120],
+        ] as $key => [$width, $height]) {
+            if (MediaPreset::where('key', $key)->exists()) {
+                throw new \RuntimeException("Preset {$key} đã tồn tại; không ghi đè cấu hình media có sẵn.");
+            }
+            $preset = MediaPreset::create(['key' => $key, 'width' => $width, 'height' => $height, 'mode' => 'cover', 'quality' => 78, 'format' => 'png', 'version' => 1, 'auto' => false]);
+            $manifest['ids']['media_presets'][] = $preset->id;
+            $presets[$key] = $preset;
+        }
+        return $presets;
+    }
+
+    /** @param array<string,Media> $media @param array<string,MediaPreset> $presets */
+    private function generateDemoVariants(array $media, array $presets): void
+    {
+        foreach ($media as $item) {
+            foreach ($presets as $preset) {
+                app(\App\Cms\Media\ThumbnailService::class)->generate($item, $preset);
+            }
+        }
     }
 
     private function hex($img, string $hex): int
@@ -199,14 +277,14 @@ final class SolarDemoSeeder
     private function createMedia(array &$manifest): array
     {
         $defs = [
-            'hero' => ['Solar Demo - Hero mai nha', '#0B3D2E', '#7DD3AE'],
-            'panel' => ['Solar Demo - Tam pin', '#1F2937', '#93C5FD'],
-            'inverter' => ['Solar Demo - Inverter', '#111827', '#FDBA74'],
-            'battery' => ['Solar Demo - Pin luu tru', '#172554', '#A5B4FC'],
-            'project' => ['Solar Demo - Du an nha xuong', '#78350F', '#FDE68A'],
-            'contact' => ['Solar Demo - Tu van lap dat', '#064E3B', '#86EFAC'],
-            'blog' => ['Solar Demo - Kien thuc dien mat troi', '#0C4A6E', '#7DD3FC'],
-            'solution' => ['Solar Demo - Giai phap doanh nghiep', '#312E81', '#C4B5FD'],
+            'hero' => ['Solar Demo - Hero mái nhà', '#0B3D2E', '#7DD3AE'],
+            'panel' => ['Solar Demo - Tấm pin thử nghiệm', '#1F2937', '#93C5FD'],
+            'inverter' => ['Solar Demo - Inverter thử nghiệm', '#111827', '#FDBA74'],
+            'battery' => ['Solar Demo - Pin lưu trữ thử nghiệm', '#172554', '#A5B4FC'],
+            'project' => ['Solar Demo - Bố cục dự án minh họa', '#78350F', '#FDE68A'],
+            'contact' => ['Solar Demo - Minh họa tư vấn', '#064E3B', '#86EFAC'],
+            'blog' => ['Solar Demo - Minh họa bài viết', '#0C4A6E', '#7DD3FC'],
+            'solution' => ['Solar Demo - Minh họa giải pháp', '#312E81', '#C4B5FD'],
         ];
         $out = [];
         foreach ($defs as $key => [$label, $bg, $fg]) {
@@ -217,12 +295,12 @@ final class SolarDemoSeeder
             $media = Media::create([
                 'uuid' => $uuid,
                 'name' => $label . '.png',
-                'alt' => $label,
+                'alt' => $label . ' — hình minh họa được tạo cục bộ cho kiểm thử giao diện',
                 'disk' => 'local',
                 'path' => $path,
                 'mime' => 'image/png',
-                'width' => 1280,
-                'height' => 720,
+                'width' => getimagesizefromstring($bytes)[0],
+                'height' => getimagesizefromstring($bytes)[1],
                 'size' => strlen($bytes),
                 'sha256' => hash('sha256', $bytes),
                 'version' => 1,
@@ -246,13 +324,23 @@ final class SolarDemoSeeder
             ['taxonomy' => 'product_category', 'name' => '[Solar Demo] Phụ kiện & giải pháp', 'slug' => 'solar-phu-kien-giai-phap'],
             ['taxonomy' => 'post_category', 'name' => '[Solar Demo] Kiến thức Solar', 'slug' => 'solar-kien-thuc'],
             ['taxonomy' => 'post_category', 'name' => '[Solar Demo] Tin dự án', 'slug' => 'solar-tin-du-an'],
+            ['taxonomy' => 'post_category', 'name' => '[Solar Demo] Danh mục rỗng kiểm thử', 'slug' => 'solar-empty-category'],
             ['taxonomy' => 'tag', 'name' => '[Solar Demo] Hộ gia đình', 'slug' => 'solar-ho-gia-dinh'],
         ];
         $out = [];
         foreach ($defs as $def) {
-            $term = Term::create($def + ['noindex' => false]);
+            $term = Term::create($def + ['noindex' => false, 'description' => 'Danh mục Solar Demo dùng kiểm tra giao diện, phân trang và nội dung đã xuất bản.']);
             $manifest['ids']['terms'][] = $term->id;
             $out[$def['slug']] = $term;
+            if (Schema::hasColumn('url_registry','target_kind')) {
+                $kind = match ($term->taxonomy) {
+                    'post_category' => 'post_category',
+                    'product_category' => 'product_category',
+                    'post_tag','product_tag','tag' => 'tag',
+                    default => null,
+                };
+                if ($kind) app(\App\Cms\Routing\UrlRegistry::class)->reserveTarget($kind,(int)$term->id,'vi',app(\App\Cms\Routing\UrlRegistry::class)->termPath($term,'vi'));
+            }
         }
         return $out;
     }
@@ -280,12 +368,24 @@ final class SolarDemoSeeder
     }
 
     /** @param array<string,mixed> $manifest */
-    private function createContents(User $actor, array $media, array $terms, CmsForm $form, array &$manifest): array
+    private function createContents(User $actor, array $media, array $terms, CmsForm $form, array &$manifest, bool $includePaginationFixtures): array
     {
         $svc = app(ContentService::class);
         $out = [];
 
-        $make = function (string $type, array $data, bool $publish = true) use ($svc, $actor, &$manifest, &$out) {
+        $productIndex = 0;
+        $make = function (string $type, array $data, bool $publish = true) use ($svc, $actor, $media, &$productIndex, &$manifest, &$out) {
+            if ($type === 'product') {
+                $assets = array_values($media);
+                $gallerySize = 5 + ($productIndex % 4);
+                $start = ($productIndex * 3) % count($assets);
+                $gallery = [];
+                for ($offset = 0; count($gallery) < $gallerySize; $offset++) {
+                    $gallery[] = $assets[($start + $offset) % count($assets)]->id;
+                }
+                $data['gallery'] = $gallery;
+                $productIndex++;
+            }
             $content = $svc->saveDraft($actor, $type, $data);
             if ($publish) {
                 $svc->publish($actor, $content->fresh());
@@ -301,7 +401,7 @@ final class SolarDemoSeeder
             'excerpt' => 'Tấm pin hiệu suất cao cho hộ gia đình và doanh nghiệp, tối ưu diện tích mái.',
             'body' => '<p>Tấm pin Jinko 550W phù hợp hệ thống mái nhà dân dụng và nhà xưởng. Hiệu suất ổn định, bảo hành rõ ràng.</p><h2>Thông số nổi bật</h2><ul><li>Công suất: 550W</li><li>Hiệu suất: 21.3%</li><li>Bảo hành sản phẩm: 12 năm</li></ul><p><a href="/forms/bao-gia-solar">Yêu cầu báo giá</a></p>',
             'featured_media_id' => $media['panel']->id,
-            'gallery' => [$media['panel']->id, $media['hero']->id],
+            'gallery' => array_map(fn ($item) => $item->id, array_slice(array_values($media), 0, 5)),
             'term_id' => $terms['solar-tam-pin-mat-troi']->id,
             'sku' => 'SOLAR-JINKO-550W',
             'price' => 3250000,
@@ -459,7 +559,7 @@ final class SolarDemoSeeder
             'excerpt' => 'Tấm pin hiệu suất cao cho hộ gia đình và doanh nghiệp, tối ưu diện tích mái.',
             'body' => '<p>Tấm pin Jinko 550W phù hợp hệ thống mái nhà dân dụng và nhà xưởng. Hiệu suất ổn định, bảo hành rõ ràng.</p><h2>Thông số nổi bật</h2><ul><li>Công suất: 550W</li><li>Hiệu suất: 21.3%</li><li>Bảo hành sản phẩm: 12 năm</li></ul><p><a href="/forms/bao-gia-solar">Yêu cầu báo giá</a></p>',
             'featured_media_id' => $media['panel']->id,
-            'gallery' => [$media['panel']->id, $media['hero']->id],
+            'gallery' => array_map(fn ($item) => $item->id, array_slice(array_values($media), 0, 5)),
             'term_id' => $terms['solar-tam-pin-mat-troi']->id,
             'sku' => 'SOLAR-JINKO-550W',
             'price' => 3250000,
@@ -472,6 +572,57 @@ final class SolarDemoSeeder
             'seo_description' => 'Tấm pin Jinko 550W hiệu suất cao, phù hợp lắp điện mặt trời hộ gia đình và doanh nghiệp.',
         ], $p1->fresh(), $p1->fresh()->lock_version);
         $svc->publish($actor, $p1->fresh());
+
+        // Add neutral, explicitly marked test records for pagination and taxonomy QA.
+        if (!$includePaginationFixtures) return $out;
+        for ($i = 1; $i <= 73; $i++) {
+            $number = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $term = $i <= 37 ? $terms['solar-kien-thuc'] : $terms['solar-tin-du-an'];
+            $make('post', [
+                'title' => "[Solar Demo] Bài kiểm thử phân trang {$number}",
+                'slug' => "solar-demo-bai-{$number}",
+                'excerpt' => 'Mục dữ liệu mẫu dùng kiểm tra phân trang, thứ tự và điều hướng danh mục.',
+                'body' => '<p>Nội dung giả lập được tạo cục bộ chỉ để kiểm tra giao diện CMS. Không chứa thông tin kỹ thuật hay tuyên bố thương mại.</p>',
+                'featured_media_id' => array_values($media)[$i % count($media)]->id,
+                'term_id' => $term->id,
+                'layout' => 'boxed',
+            ]);
+        }
+        for ($i = 1; $i <= 7; $i++) {
+            $number = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $make('post', [
+                'title' => "[Solar Demo] Bản nháp kiểm thử {$number}",
+                'slug' => "solar-demo-draft-post-{$number}",
+                'excerpt' => 'Bản nháp chỉ dùng kiểm tra việc loại trừ nội dung chưa xuất bản.',
+                'body' => '<p>Dữ liệu nháp kiểm thử; không phải nội dung công khai.</p>',
+                'term_id' => $terms['solar-kien-thuc']->id,
+                'layout' => 'boxed',
+            ], false);
+        }
+        for ($i = 1; $i <= 32; $i++) {
+            $number = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $term = $i <= 28 ? $terms['solar-tam-pin-mat-troi'] : $terms['solar-inverter'];
+            $make('product', [
+                'title' => "[Solar Demo] Thiết bị kiểm thử {$number}",
+                'slug' => "solar-demo-product-{$number}",
+                'excerpt' => 'Sản phẩm giả lập dùng kiểm tra bố cục, thư viện ảnh và phân trang.',
+                'body' => '<p>Dữ liệu thiết bị mẫu tạo cục bộ cho kiểm thử CMS; không đại diện thông số hoặc giá bán thực tế.</p>',
+                'featured_media_id' => array_values($media)[$i % count($media)]->id,
+                'term_id' => $term->id,
+                'layout' => 'boxed',
+            ]);
+        }
+        for ($i = 1; $i <= 3; $i++) {
+            $number = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $make('product', [
+                'title' => "[Solar Demo] Bản nháp thiết bị {$number}",
+                'slug' => "solar-demo-draft-product-{$number}",
+                'excerpt' => 'Bản nháp sản phẩm chỉ dùng kiểm tra loại trừ nội dung chưa xuất bản.',
+                'body' => '<p>Dữ liệu nháp kiểm thử; không phải thông tin sản phẩm công khai.</p>',
+                'term_id' => $terms['solar-tam-pin-mat-troi']->id,
+                'layout' => 'boxed',
+            ], false);
+        }
 
         return $out;
     }
@@ -501,7 +652,11 @@ final class SolarDemoSeeder
     /** @param array<string,mixed> $manifest */
     private function updateMenu(array $contents, array &$manifest): void
     {
-        $menu = Menu::firstOrCreate(['key' => 'primary'], ['name' => 'Menu chính', 'locale' => 'vi', 'items' => []]);
+        $menu = app(\App\Cms\Appearance\MenuResolver::class)->activeMenu('primary', 'vi');
+        if (!$menu) {
+            $menu = Menu::firstOrCreate(['key' => 'primary'], ['name' => 'Menu chính', 'locale' => 'vi', 'items' => []]);
+            $manifest['menu_created'] = true;
+        }
         $manifest['ids']['menus'][] = $menu->id;
         $items = [
             ['label' => 'Trang chủ', 'path' => '/'],
@@ -517,15 +672,10 @@ final class SolarDemoSeeder
     /** @param array<string,mixed> $manifest */
     private function applyBrandSettings(array &$manifest): void
     {
-        $pairs = [
-            'site.name' => 'Solar Demo',
-            'site.description' => 'Giải pháp điện mặt trời cho hộ gia đình và doanh nghiệp. Dữ liệu demo kiểm thử CMS.',
-            'site.footer' => 'Solar Demo - Dữ liệu kiểm thử. Không phải website production.',
-            'site.hotline' => '0900 000 000',
-        ];
+        $pairs = config('cms-demo.solar.settings', []);
         foreach ($pairs as $key => $value) {
             $existing = Setting::where('key', $key)->first();
-            $manifest['settings_backup'][$key] = $existing?->value;
+            $manifest['settings_backup'][$key] = ['exists' => (bool) $existing, 'value' => $existing?->value];
             Setting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
     }

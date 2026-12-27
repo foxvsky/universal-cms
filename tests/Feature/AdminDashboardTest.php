@@ -40,6 +40,29 @@ it('ADMIN-F04: dashboard widgets respect permissions', function () {
     expect(SecurityHealth::canView())->toBeFalse();
 });
 
+it('shows task links only for capabilities available to the signed-in user', function () {
+    $super = dashUser('super_admin');
+    $editor = dashUser('editor');
+
+    $this->actingAs($super)->get('/admin')->assertOk()
+        ->assertSee('Lối tắt công việc')
+        ->assertSee('Tạo trang')
+        ->assertSee('Thêm sản phẩm')
+        ->assertSee('Mở thư viện media')
+        ->assertSee('Quản lý biểu mẫu')
+        ->assertSee('Xử lý khách hàng tiềm năng')
+        ->assertSee('SEO và URL')
+        ->assertSee('Cài đặt website');
+
+    $this->flushSession();
+    $this->actingAs($editor)->get('/admin')->assertOk()
+        ->assertSee('Tạo trang')
+        ->assertSee('Mở thư viện media')
+        ->assertDontSee('Quản lý biểu mẫu')
+        ->assertDontSee('Xử lý khách hàng tiềm năng')
+        ->assertSee('Cài đặt website');
+});
+
 it('ADMIN-F04: inactive user cannot access dashboard', function () {
     $inactive = dashUser('super_admin', false);
     $this->actingAs($inactive);

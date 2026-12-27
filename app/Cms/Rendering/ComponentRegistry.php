@@ -2,7 +2,7 @@
 namespace App\Cms\Rendering;
 use App\Cms\Content\QueryEngine;
 use App\Cms\Media\MediaUrl;
-use App\Models\{Slider,Menu};
+use App\Models\Slider;
 use App\Cms\Core\Settings;
 final class ComponentRegistry {
  private function listing(string $key,array $props):string{
@@ -14,14 +14,23 @@ final class ComponentRegistry {
  public function render(string $key,array $props=[]): string {
     return match($key){
         'products','latest_posts','listing'=>$this->listing($key,$props),
-        'form'=>($form=\App\Models\CmsForm::where('key',(string)($props['name']??''))->where('enabled',true)->first())?view('cms.form',compact('form'))->render():'',
+        'form'=>$this->form((string)($props['name']??'')),
         
-        'slider'=>($slider=Slider::where('key',(string)($props['name']??''))->where('active',true)->first()) ? view('cms.slider',compact('slider'))->render():'',
-        'menu'=>($menu=Menu::where('key',(string)($props['name']??'primary'))->first()) ? view('cms.menu',compact('menu'))->render():'',
+        'slider'=>($slider=Slider::where('key',(string)($props['name']??''))->where('active',true)->first()) && app(\App\Cms\Appearance\SliderResolver::class)->items($slider) !== [] ? view('cms.slider',compact('slider'))->render():'',
+        'menu'=>($menu=app(\App\Cms\Appearance\MenuResolver::class)->activeMenu((string)($props['name']??'primary'))) ? view('cms.menu',compact('menu'))->render():'',
         'image'=>($url=app(MediaUrl::class)->url((int)($props['id']??0),(string)($props['preset']??'original'))) ? '<img loading="lazy" alt="" src="'.e($url).'">':'',
         'site_setting'=>e(Settings::publicText((string)($props['key']??''))),
         'text'=>'<p>'.e($props['text']??'').'</p>',
         default=>app(\App\Cms\Extension\ExtensionRegistry::class)->render($key,$props),
     };
+ }
+ private function form(string $key):string{
+    $form=\App\Models\CmsForm::query()->where('key',$key)->where('enabled',true)->first();
+    if($form)return view('cms.form',compact('form'))->render();
+    if(auth()->user()?->can('viewAny',\App\Models\CmsForm::class)){
+        $reason=\App\Models\CmsForm::query()->where('key',$key)->exists()?'đang tắt':'không tồn tại';
+        return '<div class="cms-component-warning" role="status">Form “'.e($key).'” '.$reason.'. Hãy kiểm tra cấu hình form trong Admin.</div>';
+    }
+    return '';
  }
 }

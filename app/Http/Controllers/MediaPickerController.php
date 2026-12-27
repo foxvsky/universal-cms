@@ -27,13 +27,15 @@ class MediaPickerController {
             'folder_id' => 'nullable|integer',
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:48',
+            'public_only' => 'nullable|boolean',
         ]);
         $paginator = $manager->searchForPickerPaginated(
             $user,
             $data['q'] ?? null,
             isset($data['folder_id']) && $data['folder_id'] !== '' ? (int)$data['folder_id'] : null,
             (int)($data['page'] ?? 1),
-            (int)($data['per_page'] ?? 24)
+            (int)($data['per_page'] ?? 24),
+            (bool)($data['public_only'] ?? false)
         );
         $folders = MediaFolder::query()
             ->when($user->role !== 'super_admin', fn($q) => $q->where(fn($w) => $w->whereNull('owner_id')->orWhere('owner_id', $user->id)))

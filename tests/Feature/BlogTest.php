@@ -127,14 +127,18 @@ it('renders canonical/meta/OG and Article schema for published post (AC01)', fun
 
     expect($html)->toContain('<link rel="canonical" href="https://example.test'.$path.'">')
         ->and($html)->toContain('<meta name="description" content="Mo ta bai viet"')
+        ->and(substr_count($html, '<title>Bai viet SEO</title>'))->toBe(1)
+        ->and(substr_count($html, '<meta name="description" content="Mo ta bai viet"'))->toBe(1)
         ->and($html)->toContain('<meta property="og:title" content="Bai viet SEO"')
         ->and($html)->toContain('<meta property="og:description" content="Mo ta bai viet"');
 
     preg_match('/<script type="application\\/ld\\+json">(.*?)<\\/script>/s', $html, $m);
-    $json = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
-    expect($json['@type'] ?? null)->toBe('Article')
-        ->and($json['headline'] ?? null)->toBe('Bai viet SEO')
-        ->and($json['url'] ?? null)->toBe('https://example.test'.$path)
-        ->and($json['description'] ?? null)->toBe('Mo ta bai viet')
-        ->and($json['datePublished'] ?? null)->not->toBeEmpty();
+    $graph = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true)['@graph'] ?? [];
+    $article = collect($graph)->first(fn (array $node) => in_array($node['@type'] ?? null, ['Article', 'BlogPosting'], true));
+    expect($article['@type'] ?? null)->toBe('BlogPosting')
+        ->and($article['headline'] ?? null)->toBe('Bai viet SEO')
+        ->and($article['url'] ?? null)->toBe('https://example.test'.$path)
+        ->and($article['description'] ?? null)->toBe('Mo ta bai viet')
+        ->and($article['datePublished'] ?? null)->toBe(\App\Models\PublishedContent::where('content_id', $post->id)->firstOrFail()->published_at->toAtomString())
+        ->and($article['dateModified'] ?? null)->toBe(\App\Models\PublishedContent::where('content_id', $post->id)->firstOrFail()->updated_at->toAtomString());
 });

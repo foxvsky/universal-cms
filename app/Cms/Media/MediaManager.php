@@ -201,12 +201,12 @@ final class MediaManager
     }
 
     /** Paginated picker search (popup grid). */
-    public function searchForPickerPaginated(User $user, ?string $search = null, ?int $folderId = null, int $page = 1, int $perPage = 24): \Illuminate\Pagination\LengthAwarePaginator
+    public function searchForPickerPaginated(User $user, ?string $search = null, ?int $folderId = null, int $page = 1, int $perPage = 24, bool $publicOnly = false): \Illuminate\Pagination\LengthAwarePaginator
     {
         abort_unless($user->allows('media.read'), 403);
         $perPage = max(1, min($perPage, 48));
         $query = Media::query()->whereNull('deleted_at')
-            ->where(fn($q) => $q->where('is_private', false)->orWhere('owner_id', $user->id));
+            ->where(fn($q) => $publicOnly ? $q->where('is_private', false) : $q->where('is_private', false)->orWhere('owner_id', $user->id));
         if ($folderId !== null) $query->where('folder_id', $folderId);
         if ($search !== null && trim($search) !== '') {
             $like = '%'.addcslashes(mb_substr(trim($search), 0, 100), '%_\\').'%';

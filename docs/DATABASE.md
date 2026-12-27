@@ -93,3 +93,7 @@ Foundation accounts/settings/outbox → media profiles & media → content ident
 
 ## Actual V0.3-dev schema override
 The preceding tables are the V1 target, not current deployed schema. V0.3 implements an additive hybrid schema on the V0.2 migrations. For exact authoritative columns, compatibility constraints, backup and cutover see UPGRADE_V0.3.md. Each detail table uses content_id as PK/FK, no secondary ID. Published price remains in published_contents, copied from revision. Legacy subtype columns are frozen, not authoritative. No separate published_products table yet.
+
+## Actual V0.4 URL/taxonomy extension (ADR-025)
+
+`2026_01_18_000001_extend_url_registry_targets.php` extends the existing `url_registry` and `canonical_urls` tables. `url_registry.content_id` and `canonical_urls.content_id` remain nullable compatibility columns; new `target_kind`, `target_id`, and `locale` identify `content`, taxonomy, or archive targets. `url_registry.path` remains globally unique. `redirect_path` and `status_code` support flattened one-hop aliases. Existing rows are backfilled as content targets with their current paths intact. Default VI archive routes are registered only when their paths are free; English archive routes are reserved during explicit route-pattern apply. `2026_01_18_000002_add_term_landing_metadata.php` adds term description, public image media ID, SEO title and description. No migration was run against the shared dev database during this task. Rollback refuses while non-content target rows exist; export or migrate those rows first.

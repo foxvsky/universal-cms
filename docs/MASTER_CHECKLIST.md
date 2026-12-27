@@ -209,15 +209,21 @@ Acceptance: [module spec](modules/BLOG.md)
 
 Acceptance: [module spec](modules/PAGE.md)
 
+### Shared rich content editor enhancement (2026-12-27)
+
+- [x] Editor enhancement code and regression coverage exist for all resources inheriting `ContentBaseResource`: Insert Media action backed by `MediaPickerField`, public-only multi-select, cursor-aware insert, media-ID persistence and secure render resolution, per-revision media usage, sanitizer coverage, H2/H3/H4, nested TOC preview and saved `toc_enabled` state.
+- [ ] **Manual QA acceptance remains blocked**: an owner-authenticated QA admin session is required to exercise insert/edit/remove, save/reopen/publish, image replacement, TOC toggle and browser cursor behavior against retained Solar fixture. See [manual browser checklist](SOLAR_RELEASE_BROWSER_CHECKLIST.md).
+- Evidence: Docker PHP 8.3 full suite — **229 passed / 2 skipped / 1,210 assertions**. `SolarDemoTest` now checks the rendered page-two result count, selected filters, and the paginator's query-preserving URL; the earlier broad string-in-whole-HTML assertion was incompatible with the test paginator renderer. `npm run build` passed. QA-only migration `2026_12_27_000001_add_toc_enabled_to_contents` applied to `universal_cms_solar_qa_20261226`; shared dev unchanged.
+
 ## ROUTE — URL Registry, Redirects, 404 (V0.4, P0)
 
 - [ ] ROUTE-F01 Config patterns per type/term/locale with slug/category/id/year/month/locale
-- [ ] ROUTE-F02 root/no prefix
-- [ ] ROUTE-F03 nested paths
-- [ ] ROUTE-F04 custom override
-- [ ] ROUTE-F05 reserved routes
+- [x] ROUTE-F02 root/no prefix
+- [x] ROUTE-F03 nested paths (page/taxonomy opt-in; 2026-12-26 isolated tests)
+- [x] ROUTE-F04 custom override (content; 2026-12-26 existing + new routing coverage)
+- [x] ROUTE-F05 reserved routes (including `/en/admin`; 2026-12-26 tests)
 - [ ] ROUTE-F06 aliases/history
-- [ ] ROUTE-F07 automatic 301/302
+- [x] ROUTE-F07 automatic 301 for rename, hierarchy/pattern changes, and legacy archive paths (one hop)
 - [ ] ROUTE-F08 wildcard redirect
 - [ ] ROUTE-F09 canonical host
 - [ ] ROUTE-F10 trailing slash/query policy
@@ -242,6 +248,10 @@ Acceptance: [module spec](modules/ROUTE.md)
 - [ ] SEO-F13 Search Console/analytics config
 - [ ] SEO-F14 IndexNow optional
 - [ ] SEO-F15 landing pages
+
+Routing slice evidence (2026-12-26): category landing metadata/canonical/noindex and published-only listing are covered by `UrlTaxonomyRoutingTest`; tags remain noindex unless global setting and term both allow indexing. Sitemap includes registry-backed archives and indexable term pages. Search/filter query pages are noindex; draft/preview targets are not registered as public pages. Full SEO engine and external scan remain PARTIAL/BLOCKED per module spec.
+
+Release gate evidence (2026-12-27): **PARTIAL**. Shared `SeoResolver` now renders page-type metadata/schema and correct paginated canonicals; live QA parsed Organization/WebSite, BlogPosting, Product, BreadcrumbList and CollectionPage/ItemList. Live sitemap had 124 canonical locations and no fixture draft paths. `SeoEngineTest`, `UrlTaxonomyRoutingTest` + `SolarDemoTest`: 26 passed / 301 assertions (host SQLite). Exact HTTP status telemetry, external schema validator, LCP/CLS/INP, and rerun of updated hierarchy migration on isolated MySQL remain open. Do not claim Google rich-result eligibility. See `docs/PROGRESS.md` dated 2026-12-27.
 
 Acceptance: [module spec](modules/SEO.md)
 
@@ -479,6 +489,36 @@ Acceptance: [module spec](modules/OPS.md)
 
 Acceptance: [module spec](modules/RELEASE.md)
 
+### Storefront release-blocker pass (2026-12-26)
+
+- [x] STOR-AC01 Generic storefront copy/icons are neutral; Solar branding is optional config and manifest cleanup restores captured site/menu/slider settings (automated seeder tests).
+- [x] STOR-AC02 Assigned primary/footer navigation, canonical content paths, and invalid/unpublished/disabled destinations are covered by resolver/render regression tests.
+- [x] STOR-AC03 Shared product price presenter covers currency/sale/quote-only; catalog exposes only public filterable fields and ignores blank filters.
+- [x] STOR-AC04 Mobile navigation uses external event listeners; regression test checks there are no inline handlers.
+- [x] STOR-AC05 Isolated draft → preview → publish → homepage → catalog → quote form → lead → cleanup workflow passes in feature tests.
+- [ ] STOR-MANUAL-01 Manual browser/device checklist is pending; see [solar release browser checklist](SOLAR_RELEASE_BROWSER_CHECKLIST.md).
+
+### UI/UX design system pass (2026-12-26)
+
+- [x] UX-DESIGN-01 Project-local UI/UX Pro Max, Impeccable, and Web Design Guidelines skills installed and version/path recorded in `docs/PROGRESS.md`; Impeccable project hook remains pending explicit `/hooks` approval.
+- [x] UX-DESIGN-02 Storefront/admin visual rules and issue severity register documented in `docs/DESIGN_SYSTEM.md`.
+- [x] UX-ADMIN-01 Permission-filtered dashboard task shortcuts, shared theme tokens, and selected Vietnamese label improvements implemented; dashboard/editor visually inspected in in-app browser.
+- [x] UX-FORM-01 Public validation association and submit pending announcements covered by focused/full feature tests.
+- [x] UX-RESP-01 Storefront mobile 390×844, admin tablet 768×1024 and desktop 1280×900 reviewed in browser; captured only in browser output, not exported as screenshot files.
+- [ ] UX-A11Y-01 PARTIAL: first Tab on storefront reached the skip link; full keyboard traversal and measured contrast remain unverified.
+- [ ] UX-RESP-02 Follow up dashboard Scheduler status wrapping at tablet width and verify all widgets/resources at settled loading state.
+- [ ] UX-SURFACE-01 PARTIAL: catalog, settings, product editor SEO preview, media grid, and contact form were browser-reviewed; product detail and lead-list surfaces still need review.
+- [ ] UX-MANUAL-01 PARTIAL: automated isolated publish-to-lead fixture passes under STOR-AC05; live lead submission was not performed, and screenshots were captured inline but not exported as files.
+
+### Focused CMS UX refinement (2026-12-26)
+
+- [x] UX-RF-01 Updated the three primary menu destinations through Filament and created/enabled the `contact` form required by `/forms/contact`; public destinations were browser-verified. Admin-only diagnostics and responsive dropdown layout have regression coverage.
+- [x] UX-RF-02 Catalog/search headings, type-specific sorting, responsive filter layout, reset and empty states are implemented. Mixed currencies suppress common price sorting and show an explanation; quote-only cards remain explicit.
+- [x] UX-RF-03 Grouped typed settings page uses the existing allowlist, validation, and versioned update service; route/permission and save behavior have feature tests.
+- [x] UX-RF-04 Dashboard shortcuts are shorter; product editor fields are grouped, SEO preview renders, and media uses a thumbnail grid with existing actions/filters.
+- [x] UX-RF-05 Docker full suite **208 tests / 964 assertions PASS**, Vite build PASS, and `git diff --check` PASS. Automated isolated draft-to-lead workflow is covered by the full suite.
+- [ ] UX-RF-06 PARTIAL: in-app mobile-width, light/dark mode, storefront skip-link focus, media grid, and SEO preview were checked. Desktop/tablet, complete keyboard traversal, contrast measurement, and exported screenshot files remain open. Captures are inline in the browser review output only.
+
 
 ## Hybrid refactor — V0.3-dev
 - [ ] HYB-03: verify separate type tables, backfill, immutable public revisions and admin hydration (code/test source present; runtime blocked).
@@ -489,3 +529,14 @@ Acceptance: [module spec](modules/RELEASE.md)
 - [ ] All SEC-01–27 acceptance criteria in SECURITY_CHECKLIST.md (source partial; no runtime verified)
 - [ ] Existing LAMP setup verified and no conflict with other projects
 - [ ] Real MySQL/browser/security tests and restore rehearsal
+
+### Beta acceptance gate evidence (2026-12-27)
+
+- **PASS — TOC occurrence targeting:** admin preview links carry deterministic IDs and occurrence indexes; click code resolves by ID/meaningful-heading occurrence, never heading text. Regression coverage includes H2/H3/H4, duplicate Vietnamese text, reordered headings, removed headings, and TOC on/off state.
+- **PASS — media security/semantics in automated coverage:** the default Filament `attachFiles` upload tool was removed from the shared toolbar. Insert Media remains public-only and cursor-aware; the dedicated image-alt action revalidates the public media ID and regenerates its URL with `MediaUrl`. Captions default from each selected media record and are inserted separately per image. Existing service tests cover revision media IDs/usages, replacement, sanitizer and private-media rejection.
+- **PASS — full Docker suite:** `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && php artisan test --compact'` — **229 passed / 2 skipped / 1,210 assertions**, phpunit SQLite `:memory:`. The container still emits startup warnings for absent optional `trader.so` and `mcrypt.so`.
+- **PASS — actual filter evidence:** the isolated test returns 5 of 29 product records on page 2 and verifies `Paginator::url(1)` retains `term`, `order`, and `locale`. The earlier assertion that searched those strings across all HTML was obsolete for one test paginator renderer. Actual QA browser with valid category ID 66 showed 5 cards, selected `[Solar Demo] Tấm pin mặt trời`, `order=featured`, and page links retaining `term=66&order=featured&locale=vi`.
+- **PASS — URL settings/migration:** route patterns and both hierarchy flags now reject direct Settings update/reset/import; ManageSettings skips every `url.*` key on ordinary save. Only validated dry-run/apply handles those keys; apply keeps route writes/settings in one transaction. `UrlEngineMysqlReleaseTest` on isolated QA MySQL — **1 passed / 40 assertions**, `DatabaseTransactions`; covered snapshot-vs-draft routing, collision abort, hierarchy, one-hop redirects and 301 query retention.
+- **PASS — restored backup rehearsal:** backup `20261227-042815-da284a2b8e89` was created and checksum-verified from `universal_cms_solar_qa_20261226` using its separate `LARAVEL_STORAGE_PATH`. It was restored to new schema `cms_restore_solar_qa_20261227`; counts matched for `contents` 127, `published_contents` 115, `url_registry` 125, `canonical_urls` 125, `media` 8, `media_variants` 16. 24 local objects were checksum-restored to `storage/solar-restore-20261227`; a restored original decoded through GD. Source QA and shared dev remained unchanged. Both restore artifacts remain isolated and retained.
+- **PASS — actual QA HTTP/SEO evidence:** Docker Apache returned HTTP 200 for `/`, the Solar article, Solar product, `/tin-tuc?page=99`, `/sitemap.xml`, and `/admin/login`. Browser parse found one title and one description on the article, canonical + `index,follow`, BlogPosting `datePublished`/`dateModified` equal to stored publication timestamps, and four nested TOC links. Product visible sale `2.990.000 ₫` matched Product Offer `2990000 VND`. Sitemap had 124 locations and no draft paths. `/tin-tuc?page=99` had zero cards, canonical `/tin-tuc`, and `noindex,follow`.
+- **BLOCKED — authenticated admin browser acceptance:** `/admin/login` is reachable (HTTP 200), but no authenticated QA session was available. Manual insertion/edit/removal, draft reopen/publish, replacement and admin duplicate-heading navigation are not claimed as browser-verified. Retain the QA DB, media and vhost until owner approval. No external rich-result check or Web Vitals measurement is claimed.

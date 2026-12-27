@@ -1,5 +1,89 @@
 # Progress
 
+## 2026-12-26 — Unified URL and taxonomy routing architecture (PARTIAL)
+
+Task: ROUTE-URL-TAX-01. Read `AGENTS.md`, ROUTE/TAX/PAGE/SEO specs, architecture/contracts/security/database docs and the existing `UrlRegistry` before edits. Added ADR-025 before schema changes.
+
+Implemented:
+- Extended the existing global URL registry with stable target kind/id/locale and one-hop redirect destination fields. Existing content route rows and current public paths are backfilled unchanged. Added term landing description, public image media ID and SEO metadata. `/tin-tuc`, `/san-pham`, their detail patterns, root pages, post/product category patterns and `/tag/{slug}` are defaults; English archive routes retain `/en`. Nested page/taxonomy paths are opt-in. `{slug}` is the only supported placeholder in this slice; `{id}`/date tokens, term translations, wildcard redirects and explicit history table remain open.
+- Admin settings show route patterns and sample preview. Dry-run reports duplicate paths; “Áp dụng đổi URL” is a separate confirmed action that updates routes/settings atomically. Collisions abort with no changes. Old aliases are flattened to the newest canonical path. Existing `/catalog/post` and `/catalog/product` now 301 to the registry-backed archive paths. Form GET/POST endpoints remain unchanged.
+- Added category landing pages with description/image/SEO title and description/canonical/robots, parent breadcrumb, child navigation, paginated published-only content and empty state. Term create/update uses the same registry; slug and parent moves create direct 301s. Tags default noindex, sitemap filters noindex terms; search and query-filtered archives declare noindex.
+- Centralized archive/category paths for homepage links, breadcrumbs, menu resolution, catalogue canonical/hreflang, card links and sitemap. Detail content remains on the existing registry path method. Drafts/previews remain outside public published lookup.
+
+Evidence (2026-12-26):
+- Local PHP 8.4 / SQLite `:memory:`: `vendor/bin/pest tests/Feature/UrlTaxonomyRoutingTest.php tests/Feature/RouteRegistryTest.php tests/Feature/TaxonomyTest.php tests/Feature/SettingsTest.php` — **PASS: 26 tests, 147 assertions** at the earlier focused revision; later focused changes also passed their individual local suites.
+- Docker `lamp-php83` mounted path was confirmed as `/var/www/html1/laravels/universal-cms`. Final command `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && php artisan test'` — **PASS: 218 tests, 1,032 assertions, 92.01s**, test DB SQLite `:memory:`. Docker printed PHP startup warnings for missing optional `trader.so` and `mcrypt.so`; tests passed. `git diff --check` — PASS.
+- `npm run build` — **PASS**, Vite 6.4.6. Font URLs remain runtime-resolved as before. `git diff --check` — **PASS** after source/docs changes. `vendor/bin/pint --test` repo-wide — **FAIL** because many existing project files need formatting; no broad auto-format was applied. New routing migration/service/test files were formatted with Pint.
+- Read-only in-app browser: `/admin/settings/configure` rendered route patterns, hierarchy/index-tag toggles, preview and explicit collision/apply actions before a compatibility guard was added. The shared dev database was deliberately not migrated; after the guard, the final current browser state was not rechecked. The guard keeps URL migration actions unavailable until additive registry columns exist, so no live category/archive route was tested against that DB and no bulk apply ran.
+- No isolated MySQL 8 concurrency/upgrade/rollback rehearsal yet; no automated failure-injection for transaction rollback under concurrent writes. Migration rollback intentionally refuses while new non-content URL targets exist.
+- Screenshots were not exported. No MySQL 8 concurrent race or production-style upgrade/rollback rehearsal was run.
+
+Status: PARTIAL. Do not claim Beta-ready. No database reset, deployment or shared dev URL migration was performed.
+
+## 2026-12-26 — Focused CMS UX refinement (PARTIAL)
+
+Scope: neutral storefront navigation/catalog/search, grouped typed settings, compact admin dashboard, product editor/SEO preview, and media grid. Existing route architecture, permissions, Settings keys/service validation, and the user's data were preserved. No database reset, deployment, or real lead submission was performed.
+
+Implemented and configured:
+- Storefront menu `primary` was safely edited in Filament: `Tin tức` → `/catalog/post`, `Sản phẩm` → `/catalog/product`, `Liên hệ` → `/forms/contact`; `Trang chủ` remains `/`. Menu diagnostics remain permission-gated and the warning disclosure now wraps within the viewport.
+- Created and enabled the public `contact` form through Filament with required name/email, optional message, consent label, and the existing 90-day retention. `/forms/contact` returned the expected public form; no lead was submitted.
+- Catalog/search now have clear headings, compact responsive filter grouping, type-specific sort controls, reset links, and actionable empty states. Product price sort is hidden/redirected when result products mix currencies; the page explains that prices remain in each product currency. Quote-only products continue to display an explicit quote state through `PricePresenter`.
+- Added `/admin/settings/configure`: grouped site, CTA, URL, media, and theme controls use the existing allowlisted `Settings::validate()` and version-checked `Settings::update()` inside a transaction. Existing individual-key resource remains available. Added a settings state path and regression coverage for save/version behavior.
+- Dashboard quick-action descriptions were shortened; product editor groups SKU/currency/prices and classification/related content; SEO tab renders a safe Blade search-result preview; media resource uses Filament's responsive card grid with thumbnails while retaining record/bulk actions and filters.
+
+Evidence (2026-12-26):
+- `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && php artisan test --compact'` — **PASS: 208 tests, 964 assertions, 88.37s**. Includes settings permissions/save, guest/admin diagnostics, type-specific sorting/mixed-currency behavior, and the existing isolated draft → preview → publish → homepage → catalog → quote-form → lead → cleanup fixture workflow.
+- `npm run build` — **PASS** (Vite 6.4.6). Vite reports the self-hosted font URLs as runtime-resolved paths; assets build successfully.
+- `git diff --check` — **PASS**.
+- In-app browser review: live public menu routes and contact form; catalog mobile-width filter/reset/empty states; admin grouped settings values; product editor pricing groups and rendered SEO preview; media thumbnail grid; dashboard shortcuts. Admin light and dark modes were toggled and restored to the prior system preference. First Tab on the storefront focused the skip link.
+- Captured in-app screenshots for settings light/dark, media grid, and SEO preview are visible inline in the browser review output. **Not exported to files in the repository**: the available CUA screenshot API returned inline images without a file-delivery path. This screenshot artifact requirement remains PARTIAL.
+- A host-PHP full-suite attempt failed 12 storage/thumbnail tests at `ImageUploadSecurity::decode()` while using image fixtures; the requested Docker `lamp-php83` full suite passed. The host/container image decoder difference was not investigated further.
+
+Status:
+- UX-RF-01..04: VERIFIED at implementation and automated-test level; public menu/form configuration also browser-verified.
+- UX-RF-05: PARTIAL. Narrow in-app viewport and first keyboard focus were reviewed, and both admin color modes were checked. Desktop/tablet viewport coverage, measured contrast, complete keyboard traversal, and an exported screenshot set remain open. The isolated publish-to-lead workflow is automated-test verified; no live browser lead was submitted.
+- Existing user content was not edited. The only live dev data changes were the requested primary menu destinations and the newly enabled `contact` form configuration.
+
+## 2026-12-26 — Storefront release-blocker + UI/UX pass (PARTIAL)
+
+Scope: neutral generic storefront, safe navigation/CTA resolution, shared product price display, public catalog filters, CSP-compatible mobile navigation, and Solar demo cleanup. No dev database reset, deployment, or browser form submission was performed.
+
+Implemented:
+- Generic home/layout no longer inject Solar-specific copy, sun icon, or fixed quote-form path. Optional Solar brand strings and CTA values live in `config/cms-demo.php`; typed settings allow safe local CTA paths. Demo manifest cleanup restores the backed-up settings, active assigned menu, and slider, and removes only manifest-created records.
+- Primary/footer menus use their active assignments. Content menu/slider/button destinations resolve published records to canonical URL registry paths; absent, unpublished, disabled-form, or unsafe destinations do not render as public links. Admins with relevant permission see diagnostics.
+- Product cards/details use one `PricePresenter` for stored currency, valid sale price, and quote-only state. Catalog filters are limited to public/filterable field definitions and blank values are ignored.
+- Mobile menu open/close behavior is in `resources/js/app.js` event listeners, with no inline handler.
+- Added regression coverage and a manual checklist at `docs/SOLAR_RELEASE_BROWSER_CHECKLIST.md`.
+
+Evidence (local Docker `lamp-php83`; PHPUnit test DB uses isolated SQLite `:memory:`):
+- `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && php artisan test'` — PASS, **204 tests, 936 assertions**, 95.61s. Includes the isolated draft → preview → publish → homepage → catalog → quote form → lead → cleanup workflow and prior state restoration.
+- `npm run build` — PASS (Vite 6.4.6; run before final documentation-only changes).
+- `git diff --check` — PASS at review start; rerun after documentation edits before closeout.
+- In-app post-change read-only review: storefront and admin at 1280×900; dashboard at 768×1024; storefront at 390×844; page create editor labels/tabs. Existing dev content was left untouched. The homepage was neutral (Universal CMS copy), but showed one existing post “tết” and a grouped “Kiểm tra liên kết (3)” diagnostic for 3 invalid menu targets. `/forms/bao-gia-solar` is not used as a post-change success claim.
+- Keyboard-only interaction was not verified: the browser automation key API rejected the attempted Tab call. No live lead was submitted. Screenshots were inspected in the in-app browser but were not exported as files. Manual checklist remains partially unchecked; a real MySQL browser workflow is not claimed VERIFIED.
+
+Status:
+- STOR-AC01..AC05: VERIFIED at automated test level as detailed in `MASTER_CHECKLIST.md`.
+- STOR-MANUAL-01: NOT VERIFIED; manual responsive/keyboard/navigation/form workflow checklist remains.
+- Release workstream remains PARTIAL. Full suite does not certify unrelated release/security gates.
+
+## 2026-12-26 — UI/UX design system and focused implementation (PARTIAL)
+
+Skill setup (project-local):
+- UI/UX Pro Max CLI **2.15.0**, files under `.agents/skills/ui-ux-pro-max/` (plus its generated supporting design skills); official source: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill. Used its design-system recommendation/search utility; preserved the existing teal identity rather than applying its generic Glassmorphism/Fira recommendation.
+- Impeccable package **4.13.21**, bundled skill version **0.1.56**, `.agents/skills/impeccable/`; official source: https://github.com/pbakaus/impeccable. `impeccable detect --json resources/views/cms resources/views/filament/widgets resources/css/app.css resources/css/filament/admin/theme.css resources/css/tokens.css` — PASS with `[]` findings after replacing the overused font with self-hosted Source Sans 3. Its project hook manifest exists at `.codex/hooks.json` but remains unapproved/disabled pending user approval in Codex `/hooks`.
+- Web Design Guidelines skill **1.1.0**, `.agents/skills/web-design-guidelines/`, pinned upstream commit `434b7f91364665f2f733b310ec54809bf8f37937`; official source: https://github.com/vercel-labs/agent-skills. Read and applied its manual guidance. No hook permission was requested for this skill.
+
+Design/UI work:
+- Added separate storefront/admin rules, semantic tokens, responsive behavior, components and ranked issue register in `docs/DESIGN_SYSTEM.md`.
+- Added shared token CSS and Filament theme entry; localized editor and selected resource labels. Dashboard now shows permission-filtered task shortcuts for content, media, forms/leads, SEO/URL and settings. Public form errors are associated with fields and submit pending state is announced from external JS. Storefront diagnostics are grouped in a disclosure.
+- Browser evidence: admin dashboard at desktop 1280×900 and tablet 768×1024, public homepage at mobile 390×844, plus page create editor at desktop. Post-change screenshots were visually inspected in browser output; they were not exported to durable screenshot files. Dashboard health widgets initially displayed loading placeholders and populated after a short wait; the final screenshot still shows a narrow “Scheduler” tile wrapping its status in tablet view. This is a remaining layout issue.
+- Additional read-only admin review found media thumbnails in a dense table whose right-side columns extend past the initial viewport; product and Form Builder lists had no records, leads list was empty, and settings had 8 existing entries. Media/form/lead/settings columns contained English labels before the final label patch. No existing record was edited. These observations are tracked as UX-07–UX-09.
+- Quality: `npm run build` PASS (Vite 6.4.6; public font URLs intentionally resolve at runtime from `public/fonts`, Vite emits unresolved-public-asset notices). `impeccable detect` PASS (0 findings). Full PHP suite PASS: 204 tests / 936 assertions, 95.61s in `lamp-php83` with isolated SQLite test DB. PHP CLI emitted missing optional `trader.so` and `mcrypt.so` startup warnings.
+- Not verified: keyboard-only navigation, measured contrast ratios, both Filament color modes, browser validation/loading/error flows across every resource, and a full live MySQL publish-to-lead workflow. The automated Solar demo workflow uses isolated fixtures and confirms cleanup/restoration; no dev database was seeded/reset.
+- After the final Vietnamese label edits: `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && php artisan test --filter="MediaCompleteTest|MediaLibraryTest|ExtendedCmsTest|SettingsTest|AdminDashboardTest|SolarDemoTest"'` — PASS, **33 tests / 191 assertions**, 20.36s. `npm run build` — PASS (Vite 6.4.6). `git diff --check` — PASS. Missing optional PHP startup extensions `trader.so`/`mcrypt.so` continue to warn.
+- Status remains PARTIAL: targeted storefront/admin improvements and design system are in place, but this is not a full visual redesign of each media/product/form/lead/SEO/settings page. Manual evidence checklist and open issues remain in `docs/DESIGN_SYSTEM.md` and `docs/SOLAR_RELEASE_BROWSER_CHECKLIST.md`.
+
 Baseline 23/12/2026: specification only; no project repository inspected, no Laravel boot, no migration, no package install, no tests or cloud connection.
 
 | ID | Phase | State | Evidence |
@@ -12,12 +96,12 @@ Baseline 23/12/2026: specification only; no project repository inspected, no Lar
 | THUMB | V0.2 | PARTIAL | Pipeline verified; container GD lacks WebP/AVIF encoders. |
 | CONTENT | V0.3 | VERIFIED | Workflow/lifecycle verified at feature level 2026-12-26. |
 | FIELDS | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine-level). Admin UI/grouping/conditional visibility/defaults/locale/filter flags/missing field types/type-change dry-run still open. |
-| TAX | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (engine/data level; no rendered breadcrumb UI yet). Term SEO/media/layout/arbitrary taxonomy/relations semantics still open. |
+| TAX | V0.3 | PARTIAL | AC01-AC07 evidenced 2026-12-26; category landing + term metadata now render through shared URL registry. Layout/arbitrary taxonomy/relations semantics still open. |
 | PRODUCT | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26 (AC06 config-level; no public term page/sitemap yet). |
 | BLOG | V0.3 | PARTIAL | AC01-AC05 evidenced 2026-12-26. TOC wired to public post/preview. |
 | PAGE | V0.3 | PARTIAL | AC01-AC06 evidenced 2026-12-26. Remaining F-items (builder/blocks/menu integration/landing components etc.) open. |
-| ROUTE | V0.4 | PARTIAL | AC01-AC06 evidenced 2026-12-26. AC07 open. |
-| SEO | V0.4 | PARTIAL | AC01-AC06 evidenced 2026-12-26. AC07 open. |
+| ROUTE | V0.4 | PARTIAL | AC02-AC08 pass at isolated feature level; AC01 true MySQL concurrency remains unverified. Full Docker suite passed 2026-12-26. |
+| SEO | V0.4 | PARTIAL | AC01-AC06 and AC08 evidenced 2026-12-26. External scan AC07 remains blocked/not implemented. |
 | THEME | V0.5 | NOT_STARTED | — |
 | LAYOUT | V0.5 | NOT_STARTED | — |
 | WIDGET | V0.5 | NOT_STARTED | — |
@@ -352,6 +436,85 @@ Evidence:
 
 Status:
 - ADMIN-F04: PASS (basic). Dashboard accessible to active admin; `CmsHealth` gated by `settings.read`; `SecurityHealth` gated to active super_admin; inactive user denied dashboard.
+
+## 2026-12-27 — SOLAR QA pagination and product gallery fixtures
+
+Implemented in the existing demo seeder/media engine and storefront product detail:
+
+- Full fixture now seeds 75 published + 8 draft posts and 36 published + 4 draft products. Two post categories contain 38 and 37 published posts; one product category contains 29. A separate empty category exercises empty states.
+- Each product is assigned 5–8 different locally generated demo images (eight lightweight source assets with varied aspect ratios), descriptive Vietnamese alt text and `solar-demo-card` / `solar-demo-thumb` variants through `ThumbnailService`. The existing manifest tracks presets/assets/records for cleanup. Demo copy identifies these as generated test fixtures and avoids real-world specification claims.
+- Product detail gallery uses existing Swiper/media routes: main image, selectable thumbnails, previous/next, swipe, keyboard, accessible count, optional lightbox, lazy-loaded later images and missing/private-media fallback. Media replacement is covered by the feature test.
+- Added focused pagination and gallery tests plus an isolated-MySQL-only test using `DatabaseTransactions` (no reset). Cleanup test asserts Solar canonical taxonomy paths are removed.
+- Manual checklist is in `docs/SOLAR_RELEASE_BROWSER_CHECKLIST.md`.
+
+Evidence and limits:
+
+- `vendor/bin/pest tests/Feature/SolarDemoTest.php --compact` — PASS, 7 tests / 171 assertions (local test configuration; fixture/pagination/no-duplicate/gallery/replacement/fallback assertions).
+- `npm run build` — PASS (Vite); existing source font references report runtime-resolution warnings only.
+- `git diff --check` — PASS.
+- `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && vendor/bin/pest --configuration=/tmp/phpunit-solar-mysql.xml --compact'` — PASS, 1 test / 40 assertions on `universal_cms_solar_qa_20261226` after cleanup of a prior manifest fixture; confirms all 75 post paths are unique across pages 1–4. PHP emitted existing missing `trader.so` / `mcrypt.so` startup warnings; test passed.
+- Browser check on `universal-cms.local:8091` rendered the correct product/gallery structure, controls, five alt-labelled thumbnails and the missing-image fallback. **FAIL / NOT VERIFIED for image delivery:** browser original-image requests returned HTTP 404 despite the isolated DB rows/files existing to a CLI process. Previous browser observations of next/keyboard/swipe/lightbox were not repeated successfully against the working image fixture; do not treat gallery interactions or isolated-MySQL browser delivery as passed. Viewport override, media replacement in browser and screenshot capture also remain **NOT VERIFIED**.
+- After the browser check, stopped the temporary PHP server and ran `cms:demo:solar cleanup --apply` against the isolated database manifest (8 media, 2 presets, 8 terms, 127 contents, form, slider, menu). Removed only the two known QA-only actor emails. Shared developer DB was not touched. Isolated QA fixture files are manifest-managed; no broad storage deletion was performed.
+
+## 2026-12-27 — Docker-backed Solar QA runtime and URL Engine rehearsal
+
+Status: **PARTIAL** — the actual QA website is live and its media decodes in Docker; the authenticated owner admin workflow and saved screenshot artifacts are still open.
+
+- Restored the full manifest fixture to isolated MySQL `universal_cms_solar_qa_20261226`: 75 published + 8 draft posts; 36 published + 4 draft products; post categories with 38 and 37 published items; product category with 29. Media stays in `storage/solar-qa`. The separate Apache vhost `universal-cms-qa.localhost` points to the project public directory and uses a Docker-visible storage path. Fixture, media and vhost are intentionally retained until explicit owner cleanup approval.
+- Root cause of the previous media 404: QA files were stored in host `/private/tmp`, which the PHP container did not mount. The runtime vhost now uses `storage/solar-qa` inside the shared project mount; no media delivery controller rewrite was needed.
+- Actual Apache checks: storefront `/`, product detail, original media, thumbnail, and `/admin/login` returned HTTP 200. Original PNG was 3069 bytes and decoded by GD at 720×480; thumbnail PNG was 939 bytes and decoded at 120×120. This verifies image bytes, not only HTML. Docker Apache config test returned Syntax OK and graceful reload was performed.
+- Browser acceptance (Chrome desktop ~1484px and in-app mobile ~401px): blog archive pagination pages 1/2/3/4 yielded 24/24/24/3, page 5 empty; Solar knowledge category page 1/2 yielded 24/14; Solar project category 24; product category page 2 yielded 5. Product detail displayed five alt-labelled images; previous/next, thumbnail selection, mobile swipe, keyboard, and lightbox/Escape were exercised. Article detail displayed a four-link TOC. Fixed the gallery zoom event binding so each zoom button opens the lightbox; Vite build passed after fix.
+- `tests/Feature/UrlEngineMysqlReleaseTest.php` against isolated MySQL: **PASS, 1 test / 35 assertions** using `DatabaseTransactions`. Rehearsed published snapshot routing, slug alias 301, collision-safe dry-run, archive/content pattern migration, hierarchy path generation, parent move and one-hop redirects. Test mutations were rolled back. Shared dev DB not migrated.
+- URL Engine dev upgrade plan is documented at `docs/URL_ENGINE_DEV_UPGRADE_PLAN.md`. Shared `universal_cms` still has two pending URL migrations; no migration was run. Backup `20261226-190124-1634694728ff` passed checksum verification; restore rehearsal remains required before any owner-approved dev migration.
+- Admin login endpoint is available at `http://universal-cms-qa.localhost/admin/login`, but owner login credentials have not been handed off; authenticated admin pages and lead submission were not demonstrated. SEO meta/canonical/JSON-LD source checks were not completed. Browser screenshots were inspected inline but no screenshot files were saved. Tablet checks and full form-to-lead workflow remain open.
+- Final live homepage screenshot showed a large blank slider region above the product grid. Treat the slider asset/rendering as a visible QA issue to investigate before acceptance.
+- The prior paragraph above about temp-server 404 and cleanup is historical evidence from the first failed run. It was superseded by this live Docker QA setup; the current isolated QA manifest and files remain present.
+- Recheck limitation: this documentation pass could not reconnect to Docker because the shell session received a Docker socket `operation not permitted` error. It did not change or stop the running server.
+
+## 2026-12-27 — SEO release gate refinement and live QA crawl
+
+Status: **PARTIAL**. Template/runtime fixes and live semantic checks are evidenced. Production rich-result eligibility and performance lab metrics are not claimed.
+
+- Slider normalizes legacy `image_id`/`media_id` and `subtitle`/`description`; missing, private, or unresolved media slides are omitted, and the neutral home hero always emits one H1 and product CTA. Generic product gallery uses core `product-card`/`admin-thumb` presets; no generic template references a Solar-only preset. Homepage slider hero and card/detail/gallery/category images now emit alt text and intrinsic dimensions when available; first hero image is high priority, later images remain lazy.
+- Central `SeoResolver` supplies title, description, canonical, robots, OG, Twitter and JSON-LD for homepage, content detail, archive/category, search and form pages. Structured data uses stable site/content IDs: home Organization + WebSite; page WebPage; post BlogPosting; product Product; archive/category CollectionPage + visible ItemList; details include BreadcrumbList. Offers are emitted only with a positive actual price and valid stored currency; no availability, review or rating is invented. Quote-only product regression verifies no `offers` or aggregate rating.
+- Search and nonempty filter variants use noindex. Empty filter values do not force noindex. Unfiltered archive/category pagination pages use distinct self canonicals. Sitemap includes `/`, published canonical indexable content and terms with published content, excludes noindex tags/terms, drafts and redirect routes. Legacy `/catalog/post` redirects now retain query parameters.
+- URL migration uses the published snapshot slug/custom path/locale and published parent snapshots for hierarchical dry-run, so unsaved draft slug or parent edits cannot leak into a bulk route migration plan.
+
+Verification (2026-12-27):
+- Host SQLite: `php artisan test tests/Feature/SeoEngineTest.php tests/Feature/UrlTaxonomyRoutingTest.php tests/Feature/SolarDemoTest.php --compact` — **PASS, 26 tests / 301 assertions**. Covers JSON-LD parse/truthfulness, metadata fallback, sitemap exclusions, pagination canonicals, legacy redirect query retention, Solar pagination and published-snapshot hierarchical route planning. `php -l` passes on `SeoResolver.php`, `SiteController.php`, `SliderResolver.php`, and `UrlPatternMigration.php`; `git diff --check` passes.
+- Isolated MySQL `UrlEngineMysqlReleaseTest` was **SKIPPED** on host SQLite (test explicitly requires MySQL). The earlier isolated MySQL rehearsal was 1 test / 35 assertions before the latest snapshot-plan change. Docker CLI is currently blocked by shell permission to the Docker socket; therefore the updated migration fix has not been rerun on MySQL.
+- Live Docker QA browser: home rendered one H1, real slider images, canonical, index/follow and parsed Organization/WebSite JSON-LD. Product page parsed Product + WebPage + BreadcrumbList; price `2990000.0000 VND` was from stored fixture data, no fabricated stock/reviews. Post page parsed BlogPosting + BreadcrumbList, had four TOC anchors, unique title/description/canonical and OG/Twitter. Archive page 2 had 24 cards, self canonical with `?page=2`, index/follow and a 24-item ItemList. Category page 2 had 14 cards, self canonical, index/follow and a 14-item ItemList. Observed gallery images had descriptive alt and intrinsic varied dimensions; later items were lazy-loaded.
+- Browser loaded the sitemap as XML; the `urlset` contained 124 locations including the canonical homepage, published canonical fixture content, two archive routes, and published categories; no draft paths were present in the listing. Legacy `/catalog/post?utm_source=qa-verify-2` ended at `/tin-tuc?utm_source=qa-verify-2` in the live browser.
+- Schema JSON parsed without syntax errors after fixing Blade's interpretation of the `@context` key. No external Schema.org/Google rich-result validator was run, so eligibility is **NOT CLAIMED**. Author is omitted where no verified author value exists; hreflang is omitted because the QA fixture has no reciprocal published translations.
+- CUA did not expose response status or Performance API entries, and host `curl http://universal-cms-qa.localhost` cannot reach the Docker vhost. Thus exact HTTP codes and LCP/CLS/INP metrics remain **BLOCKED / NOT MEASURED**. Browser route loads and rendered markup were verified at mobile width (~401 CSS px) with AX landmarks/headings, visible skip link, alt text, and gallery dimensions; this does not substitute for status telemetry or Web Vitals measurement. No external schema validator or saved screenshot artifact was used.
+- QA DB `universal_cms_solar_qa_20261226`, vhost and media remain untouched and available. Shared dev DB was not migrated/reset; its restore rehearsal and approval gate remain open.
+
+## 2026-12-27 — Shared content editor media and TOC enhancement
+
+Status: **PARTIAL** pending owner-authenticated manual browser acceptance. The shared editor implementation and server-side security/revision behavior are covered by regression tests.
+
+- `ContentBaseResource` supplies a shared toolbar for posts, pages, products and custom content: H2/H3/H4, Insert Media, alignment, image resize and a live nested TOC preview. The default Filament `attachFiles` upload action was removed; the custom alt editor accepts only a currently public media ID and rebuilds its URL with `MediaUrl`. Insert Media uses the existing `MediaPickerField` modal with multi-select and public-only search at the saved cursor. Each selected media item's alt and caption are applied independently; alignment/size are chosen for insertion and can be adjusted per selected image in the editor.
+- Body images retain numeric media IDs (`data-id`) in the revision. On save, IDs are validated against non-private media, client `src` is replaced with `MediaUrl` output, media usage is recorded against the saved revision, and HTMLPurifier keeps only allowed image attributes and text alignment. Public and draft-preview render resolve each image ID again and omit missing/private media.
+- `TableOfContents` now supports deterministic unique Vietnamese anchors for H2/H3/H4 and creates a nested tree. A persisted `toc_enabled` field is included in snapshots; public detail, preview and the live admin preview use the same service without shortcode entry. Added additive migration `2026_12_27_000001_add_toc_enabled_to_contents.php`.
+- Focused tests: `php artisan test tests/Feature/ContentEditorEnhancementTest.php tests/Feature/BlogTest.php tests/Feature/MediaPopupPickerTest.php --compact` — **PASS, 16 tests / 96 assertions** on host SQLite. Covers cursor-action wiring and shared controls, public-only picker, duplicate H2/H3/H4 anchors, nested hierarchy, XSS source replacement, private media rejection, saved revision usage, media replacement, revision restore, TOC enable/disable and public HTML.
+- `npm run build` — **PASS**; Vite warned that the two existing `/fonts/source-sans-3-*.woff2` references remain runtime-resolved. PHP lint passed for changed runtime files; `git diff --check` passed.
+- The earlier full Docker suite failure came from asserting `term=...` in the entire response HTML. The test paginator renderer and live paginator renderer differ. `SolarDemoTest` now checks the actual 5/29 page-two records, current filter state and the paginator-generated URL. The real QA browser with category ID 66 showed the selected category and all filter parameters in page links.
+- Applied the single additive migration to isolated QA MySQL `universal_cms_solar_qa_20261226` after checking migration status; it completed successfully. No demo records/media were modified by that migration and shared dev DB was not migrated. Live QA post route loaded after the deploymentless bind-mounted code change and displayed its four generated TOC links. The QA admin login page was verified, but no owner credentials were provided in the current browser session. Therefore actual admin insertion/edit/remove, draft reopen, publish and browser TOC synchronization are **BLOCKED**, and the retained QA dataset has no new editor-test records. See `docs/SOLAR_RELEASE_BROWSER_CHECKLIST.md` for the pending manual acceptance steps.
+
+## 2026-12-27 — Beta acceptance gate closeout (PARTIAL)
+
+The code and non-authenticated QA website gates pass. The end-to-end gate remains **PARTIAL** because no authenticated QA admin session was available; no owner credentials were supplied and I did not create or reset an account.
+
+- **PASS — TOC target identity:** `TableOfContents` items include an occurrence index; admin preview links carry deterministic IDs and indexes; JS resolves by ID or by the same ordered list of meaningful H2/H3/H4 headings. Duplicate Vietnamese headings, nested H2/H3/H4, reorder, remove and `toc_enabled` behavior have regression coverage. Matching text is no longer used for target resolution.
+- **PASS — media flow code and security tests:** removed Filament `attachFiles` from the shared editor toolbar. Insert Media retains `MediaPickerField`, public-only multi-select, cursor selection and media IDs. Per-image alt editing verifies the media record remains public and uses `MediaUrl`; captions are inserted per selected media record. Content service/render tests verify private media rejection, secure source replacement, usage tracking, replacement, restore and revision semantics.
+- **BLOCKED — authenticated admin manual flow:** login page is reachable but remains unauthenticated. Insert/edit/remove, save/reopen draft, publish, media replacement and duplicate-heading click behavior are not claimed as manually verified. Retained QA site: `http://universal-cms-qa.localhost/admin/login`; owner must sign in to continue browser acceptance.
+- **PASS — filtered catalog evidence:** isolated fixture page 2 returned 5 of 29 matching product records and `Paginator::url(1)` retained `term`, `order`, and `locale`. Runtime QA with the real category ID 66 showed 5 cards, selected category `[Solar Demo] Tấm pin mặt trời`, selected `featured`, and paginator links containing `term=66&order=featured&locale=vi`. The old assertion that searched the whole HTML for query strings was obsolete for one test paginator rendering; no catalog query rewrite was necessary.
+- **PASS — full Docker test suite:** `docker exec lamp-php83 sh -lc 'cd /var/www/html1/laravels/universal-cms && php artisan test --compact'` — **229 passed / 2 skipped / 1,210 assertions**, phpunit `:memory:` SQLite. Existing PHP startup warnings: optional `trader.so` and `mcrypt.so` are absent.
+- **PASS — URL migration on isolated MySQL:** `vendor/bin/pest --configuration=/tmp/phpunit-solar-mysql.xml tests/Feature/UrlEngineMysqlReleaseTest.php --compact` — **1 passed / 40 assertions**, `DatabaseTransactions`. The test covers published snapshots vs drafts, collision abort, hierarchy changes, atomic apply, redirects and query retention. Both `url.page_hierarchical` and `url.taxonomy_hierarchical` now reject ordinary Settings update/reset/import. ManageSettings ordinary save skips every `url.*` key; route values apply only through validated dry-run and atomic migration.
+- **PASS — backup restore rehearsal:** created/checksum-verified backup `20261227-042815-da284a2b8e89` from only `universal_cms_solar_qa_20261226`, with QA `LARAVEL_STORAGE_PATH`. Restored into a new schema `cms_restore_solar_qa_20261227`. Table counts matched: `contents` 127, `published_contents` 115, `url_registry` 125, `canonical_urls` 125, `media` 8, `media_variants` 16. Restored 24 local object files with matching hashes and decoded a restored original image via GD. Restored DB/storage remain isolated and retained. Shared dev DB was not selected or modified.
+- **PASS — actual Docker QA HTTP and rendered metadata:** Docker Apache returned HTTP 200 for home, the Solar article, Solar product, empty archive page, sitemap and `/admin/login`. Article had exactly one title and one meta description, canonical, `index,follow`, parsed BlogPosting and actual stored `datePublished`/`dateModified` timestamps. Product's visible sale price `2.990.000 ₫` matched Product Offer `2990000 VND`; no fabricated availability/reviews. Sitemap had 124 URLs and no drafts. `/tin-tuc?page=99` returned HTTP 200, zero cards, canonical `/tin-tuc`, and `noindex,follow`.
+- **NOT CLAIMED:** no external Schema.org/Google rich-result validation and no LCP/CLS/INP or other Web Vitals measurement were run.
+- QA DB, QA media, URL and restore fixture schemas, and local QA vhost remain running/retained until owner cleanup approval. The shared dev database remains unchanged.
 
 
 
