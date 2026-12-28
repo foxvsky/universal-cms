@@ -639,7 +639,7 @@ final class SolarDemoSeeder
                 'delay' => 4500,
                 'loop' => true,
                 'items' => [
-                    ['image_id' => $media['hero']->id, 'title' => 'Điện mặt trời cho mái nhà Việt', 'subtitle' => 'Giảm hóa đơn điện, tăng chủ động năng lượng', 'link' => '/catalog/product'],
+                    ['image_id' => $media['hero']->id, 'title' => 'Điện mặt trời cho mái nhà Việt', 'subtitle' => 'Giảm hóa đơn điện, tăng chủ động năng lượng', 'link' => app(\App\Cms\Routing\UrlRegistry::class)->archivePath('product', 'vi')],
                     ['image_id' => $media['project']->id, 'title' => 'Giải pháp cho doanh nghiệp', 'subtitle' => 'Tối ưu chi phí vận hành với hệ thống solar', 'link' => '/solar-giai-phap'],
                     ['image_id' => $media['contact']->id, 'title' => 'Nhận báo giá trong 24h', 'subtitle' => 'Đội ngũ tư vấn Solar Demo hỗ trợ nhanh', 'link' => '/forms/bao-gia-solar'],
                 ],
@@ -660,10 +660,10 @@ final class SolarDemoSeeder
         $manifest['ids']['menus'][] = $menu->id;
         $items = [
             ['label' => 'Trang chủ', 'path' => '/'],
-            ['label' => 'Sản phẩm', 'path' => '/catalog/product'],
+            ['label' => 'Sản phẩm', 'path' => app(\App\Cms\Routing\UrlRegistry::class)->archivePath('product', 'vi')],
             ['label' => 'Giải pháp', 'content_id' => $contents['page:solar-giai-phap']->id],
             ['label' => 'Dự án', 'content_id' => $contents['page:solar-du-an-thuc-te']->id],
-            ['label' => 'Tin tức', 'path' => '/catalog/post'],
+            ['label' => 'Tin tức', 'path' => app(\App\Cms\Routing\UrlRegistry::class)->archivePath('post', 'vi')],
             ['label' => 'Liên hệ báo giá', 'content_id' => $contents['page:solar-lien-he-bao-gia']->id],
         ];
         $menu->update(['name' => 'Menu chính', 'items' => $items, 'locale' => 'vi']);

@@ -1,5 +1,11 @@
 # AGENTS.md — Universal CMS Framework
 
+## Core ownership (0.5-RC1)
+- Treat paths listed in `core-manifest.json` as protected CORE files in derived projects. Do not edit them locally; submit fixes to Universal CMS and consume an approved release.
+- Industry-specific behavior belongs in the documented project extension directories in `docs/CORE_OWNERSHIP.md`.
+- Before release packaging run `php artisan cms:core:verify`; a non-zero result blocks packaging. Never regenerate a derived project's manifest to bless local core edits.
+- Universal CMS maintainers may regenerate the manifest only in local/testing or an approved clean release snapshot with `php artisan cms:core:manifest`.
+
 ## Mandate
 Bạn đang triển khai Universal CMS theo Master Specification V1.0. Tài liệu chỉ là yêu cầu; không coi bất kỳ class, migration, config hoặc package nào là tồn tại trước khi kiểm tra repo. Trả lời tiếng Việt; code, identifiers và commit messages tiếng Anh.
 

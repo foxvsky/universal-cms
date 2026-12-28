@@ -115,7 +115,9 @@ final class ContentService {
                 $snapshot['custom_fields']=app(FieldEngine::class)->publicValues($c->type,app(FieldEngine::class)->validate($c->type,$snapshot['custom_fields']??[]));
                 $snapshot['template_blocks']=($template=\App\Models\CmsTemplate::where('key',$snapshot['template_key']??'')->first())?app(\App\Cms\Rendering\BlockEngine::class)->validate($template->blocks??[]):[];
                 $this->urls->reserve($c,$this->urls->canonicalPath($c));
-                $published=PublishedContent::updateOrCreate(['content_id'=>$c->id],['revision_id'=>$revision->id,'type'=>$c->type,'title'=>$c->title,'term_id'=>$c->term_id,'price'=>$c->type==='product'?($snapshot['price']??null):null,'featured'=>$c->featured,'snapshot'=>$snapshot,'locale'=>$c->locale,'translation_group'=>$c->translation_group,'published_at'=>now()]);
+                $existingPublished = PublishedContent::query()->where('content_id', $c->id)->lockForUpdate()->first();
+                $publicationTime = now();
+                $published=PublishedContent::updateOrCreate(['content_id'=>$c->id],['revision_id'=>$revision->id,'type'=>$c->type,'title'=>$c->title,'term_id'=>$c->term_id,'price'=>$c->type==='product'?($snapshot['price']??null):null,'featured'=>$c->featured,'snapshot'=>$snapshot,'locale'=>$c->locale,'translation_group'=>$c->translation_group,'published_at'=>$existingPublished?->published_at ?? $publicationTime,'updated_at'=>$publicationTime]);
                 app(FieldEngine::class)->project($published,$snapshot['custom_fields']);
                 DB::table('published_term_links')->where('published_content_id',$published->id)->delete();
                 foreach(array_unique(array_filter(array_merge($snapshot['term_ids']??[],[$c->term_id]))) as $term)DB::table('published_term_links')->insert(['published_content_id'=>$published->id,'term_id'=>$term]);

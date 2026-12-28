@@ -516,5 +516,11 @@ The code and non-authenticated QA website gates pass. The end-to-end gate remain
 - **NOT CLAIMED:** no external Schema.org/Google rich-result validation and no LCP/CLS/INP or other Web Vitals measurement were run.
 - QA DB, QA media, URL and restore fixture schemas, and local QA vhost remain running/retained until owner cleanup approval. The shared dev database remains unchanged.
 
+## 2026-12-28 — CORE-PROJECT-EXT project extension loading (PARTIAL)
+
+Added `ProjectExtensionServiceProvider`, registered through `bootstrap/providers.php`. It merges `config/project.php` under `project`, loads `routes/project.php` and `database/project-migrations`, and registers the configured `resources/themes/<theme>` directory as `theme::`. Updated `CORE_OWNERSHIP.md` with the supported contract and trust boundary. `CoreManifest` defaults now protect `app/Providers` and `bootstrap/providers.php`; the release `core-manifest.json` was intentionally not regenerated while core changes remain in progress.
+
+Verification: `php artisan test tests/Feature/ProjectExtensionProviderTest.php tests/Feature/CoreManifestTest.php` — PASS, 9 tests / 45 assertions, host PHP with SQLite `:memory:`. A fixture project route at `/api/project-extension-demo` rendered its fixture theme view; project config and migration path were also asserted. The test confirms `AppServiceProvider.php`, `bootstrap/providers.php` and `bootstrap/app.php` hashes remain unchanged during project loading. Release manifest checksum coverage for the new provider/bootstrap changes remains pending finalization.
+
 
 

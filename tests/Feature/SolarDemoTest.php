@@ -39,6 +39,9 @@ it('installs and cleans up solar demo fixture safely (AC01)', function () {
     expect(Slider::where('key', 'homepage-slider')->where('active', true)->exists())->toBeTrue();
     $menu = Menu::where('key', 'primary')->first();
     expect(collect($menu->items)->pluck('label')->all())->toContain('Sản phẩm', 'Liên hệ báo giá');
+    expect(collect($menu->items)->firstWhere('label', 'Sản phẩm')['path'])->toBe('/san-pham')
+        ->and(collect($menu->items)->firstWhere('label', 'Tin tức')['path'])->toBe('/tin-tuc')
+        ->and(Slider::where('key', 'homepage-slider')->first()->items[0]['link'])->toBe('/san-pham');
 
     // Drafts exist but are not public.
     $draft = Content::where('slug', 'solar-goi-giai-phap-nha-xuong-draft')->firstOrFail();

@@ -13,6 +13,7 @@ Unchecked = NOT_STARTED, partial, or not yet verified. Ticked items have dated e
 - [x] CORE-F07 developer CLI
 - [x] CORE-F08 plugin SDK contracts
 - [ ] CORE-F09 release compatibility (PARTIAL: version/config + doctor evidence; full release matrix still open)
+- [ ] CORE-PROJECT-EXT project config/routes/migrations/theme loader (PARTIAL: source and tests pass; release manifest refresh pending finalized core changes)
 
 Acceptance: [module spec](modules/CORE.md)
 

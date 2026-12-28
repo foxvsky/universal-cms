@@ -3,6 +3,26 @@ use App\Models\{User,Setting,Media,MediaPreset,Menu};
 use App\Jobs\GenerateThumbnail;
 use Illuminate\Support\Facades\{Artisan,DB,Hash};
 use Illuminate\Support\Facades\Validator;
+Artisan::command('cms:core:manifest {--core-version=} {--commit=}', function () {
+    try {
+        $manifest = app(\App\Cms\Core\CoreManifest::class)->generate($this->option('core-version') ?: null, $this->option('commit') ?: null);
+        $this->info('Core manifest generated: '.count($manifest['checksums']).' files.');
+        return 0;
+    } catch (\Throwable $error) {
+        $this->error($error->getMessage());
+        return 1;
+    }
+})->purpose('Generate the protected core checksum manifest in local or testing mode');
+Artisan::command('cms:core:verify', function () {
+    $result = app(\App\Cms\Core\CoreManifest::class)->verify();
+    foreach ($result['errors'] as $error) $this->error($error);
+    foreach (['modified', 'missing', 'unexpected'] as $kind) {
+        foreach ($result[$kind] as $path) $this->line($kind.': '.$path);
+    }
+    if ($result['errors'] || $result['modified'] || $result['missing'] || $result['unexpected']) return 1;
+    $this->info('Core manifest verified; no protected path drift.');
+    return 0;
+})->purpose('Verify protected core files against core-manifest.json without changing files');
 Artisan::command('cms:install',function(){
     if(User::exists()){$this->error('Đã có tài khoản. Không thể khởi tạo lại.');return 1;}
     $name=$this->ask('Tên quản trị viên');$email=$this->ask('Email');$password=$this->secret('Mật khẩu tối thiểu 12 ký tự');$confirm=$this->secret('Xác nhận mật khẩu');

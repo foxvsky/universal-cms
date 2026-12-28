@@ -10,7 +10,7 @@
 @foreach(\App\Models\FieldDefinition::where('content_type',$type)->where('is_public',true)->where('is_filterable',true)->whereIn('field_type',['text','select','number'])->orderBy('sort')->get() as $field)
 <label>{{ $field->label }}<input name="fields[{{ $field->key }}]" value="{{ request('fields.'.$field->key) }}"></label>
 @endforeach
-<div class="catalog-filter-actions"><button class="button-link" type="submit">Áp dụng</button>@if(request('term')||request('order')||request('fields'))<a class="button-link secondary-light" href="{{ route('cms.catalog',['type'=>$type]) }}">Đặt lại</a>@endif</div></form>
+<div class="catalog-filter-actions"><button class="button-link" type="submit">Áp dụng</button>@if(request('term')||request('order')||request('fields'))<a class="button-link secondary-light" href="{{ app(\App\Cms\Routing\UrlRegistry::class)->archivePath($type,app()->getLocale()) }}">Đặt lại</a>@endif</div></form>
 @if(session('catalog_notice'))<p class="catalog-notice" role="status">{{ session('catalog_notice') }}</p>@endif
 @if($type==='product'&&($mixedCurrencies??false))<p class="catalog-notice" role="status">Giá hiển thị theo tiền tệ riêng của từng sản phẩm. Không sắp xếp chung khi có nhiều loại tiền tệ.</p>@endif
 @include('cms.cards',['records'=>$records])

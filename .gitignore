@@ -3,6 +3,14 @@
 /.env
 /.env.*
 !/.env.example
+/.agents/
+/.codex/
+/storage/solar-qa/
+/storage/solar-restore-*/
+/storage/app/private/cms-backups/
+/storage/app/demo/solar-demo-manifest*.json
+/storage/app/demo/solar-screenshots/
+/storage/logs/*.log
 /public/build/
 /public/storage
 /storage/logs/*.log

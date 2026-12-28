@@ -6,6 +6,11 @@ use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
+function contentLifecycleActor(): User
+{
+    return User::create(['name' => 'Lifecycle Actor', 'email' => uniqid().'@example.test', 'password' => 'FixtureOnly_123!', 'role' => 'super_admin', 'active' => true]);
+}
+
 function lifecycleDraft(string $title, string $slug): array
 {
     return ['title' => $title, 'slug' => $slug, 'layout' => 'boxed', 'body' => '<p>' . $title . '</p>', 'featured' => false, 'noindex' => false];
@@ -18,7 +23,7 @@ function publishedPage(ContentService $svc, User $actor, string $title, string $
 }
 
 it('runs review -> approve -> publish and rejects approving a plain draft', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = $svc->saveDraft($actor, 'page', lifecycleDraft('Duyệt', 'duyet'));
     expect(fn () => $svc->approve($actor, $c))->toThrow(ValidationException::class);
@@ -31,7 +36,7 @@ it('runs review -> approve -> publish and rejects approving a plain draft', func
 });
 
 it('archive, private and trash each remove the public page; trash can be restored', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $arch = publishedPage($svc, $actor, 'Lưu trữ', 'luu-tru');
     $priv = publishedPage($svc, $actor, 'Riêng tư', 'rieng-tu');
@@ -53,7 +58,7 @@ it('archive, private and trash each remove the public page; trash can be restore
 });
 
 it('scheduled unpublish fires once and is idempotent', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = publishedPage($svc, $actor, 'Hạn chế', 'han-che');
     $this->get('/han-che')->assertOk();
@@ -66,7 +71,7 @@ it('scheduled unpublish fires once and is idempotent', function () {
 });
 
 it('preview grant shows the draft revision, expires, and rejects bad tokens', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = publishedPage($svc, $actor, 'Bản cũ', 'ban-cu');
     $svc->saveDraft($actor, 'page', lifecycleDraft('Bản nháp mới', 'ban-cu'), $c, $c->lock_version);
@@ -79,7 +84,7 @@ it('preview grant shows the draft revision, expires, and rejects bad tokens', fu
 });
 
 it('revision compare reports only changed fields', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = $svc->saveDraft($actor, 'page', lifecycleDraft('Một', 'mot'));
     $r1 = $c->revisions()->first();
@@ -92,7 +97,7 @@ it('revision compare reports only changed fields', function () {
 });
 
 it('autosave is a no-op for unchanged data and saves changed data', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = $svc->saveDraft($actor, 'page', lifecycleDraft('Autosave', 'autosave'));
     $revCount = $c->revisions()->count();
@@ -104,8 +109,8 @@ it('autosave is a no-op for unchanged data and saves changed data', function () 
 });
 
 it('concurrent edits with a stale version conflict', function () {
-    $actor = cmsActor();
-    $other = cmsActor();
+    $actor = contentLifecycleActor();
+    $other = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = $svc->saveDraft($actor, 'page', lifecycleDraft('Đồng thời', 'dong-thoi'));
     $svc->saveDraft($actor, 'page', lifecycleDraft('Người A', 'dong-thoi'), $c, $c->lock_version);
@@ -113,7 +118,7 @@ it('concurrent edits with a stale version conflict', function () {
 });
 
 it('locale siblings are independent', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $group = (string) \Illuminate\Support\Str::uuid();
     $vi = $svc->saveDraft($actor, 'page', lifecycleDraft('Tiếng Việt', 'tieng-viet') + ['locale' => 'vi', 'translation_group' => $group]);
@@ -129,7 +134,7 @@ it('locale siblings are independent', function () {
 });
 
 it('revision restore reproduces the old content when republished', function () {
-    $actor = cmsActor();
+    $actor = contentLifecycleActor();
     $svc = app(ContentService::class);
     $c = publishedPage($svc, $actor, 'Gốc', 'goc');
     $first = $c->revisions()->orderBy('revision_no')->first();
@@ -140,4 +145,24 @@ it('revision restore reproduces the old content when republished', function () {
     $svc->publish($actor, $c->fresh());
     $this->get('/goc')->assertSee('Gốc')->assertDontSee('Đã sửa');
     expect(PublishedContent::where('content_id', $c->id)->first()->title)->toBe('Gốc');
+});
+
+it('preserves first publication date and advances dateModified on republish', function () {
+    $actor = contentLifecycleActor();
+    $svc = app(ContentService::class);
+    $this->travelTo(now()->startOfSecond());
+    $c = $svc->saveDraft($actor, 'post', lifecycleDraft('First version', 'publication-dates'));
+    $svc->publish($actor, $c);
+    $first = PublishedContent::where('content_id', $c->id)->firstOrFail();
+    $publishedAt = $first->published_at->toAtomString();
+    $modifiedAt = $first->updated_at->toAtomString();
+
+    $this->travel(3)->minutes();
+    $svc->saveDraft($actor, 'post', lifecycleDraft('Updated version', 'publication-dates'), $c->fresh(), $c->fresh()->lock_version);
+    $svc->publish($actor, $c->fresh());
+    $republished = PublishedContent::where('content_id', $c->id)->firstOrFail();
+
+    expect($republished->published_at->toAtomString())->toBe($publishedAt)
+        ->and($republished->updated_at->toAtomString())->toBeGreaterThan($modifiedAt)
+        ->and($republished->updated_at->toAtomString())->not->toBe($publishedAt);
 });
