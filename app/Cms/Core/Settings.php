@@ -12,7 +12,7 @@ final class Settings {
     /** @return string[] */
     public static function allowedKeys(): array
     {
-        return ['site.name','site.description','site.hotline','site.footer','site.cta_label','site.cta_path','site.home.eyebrow','url.product','url.post','url.page','url.post_archive','url.product_archive','url.post_category','url.product_category','url.tag','url.page_hierarchical','url.taxonomy_hierarchical','seo.index_tags','media.cdn_url','theme.primary','theme.secondary','theme.radius'];
+        return ['site.name','site.description','site.hotline','site.footer','site.cta_label','site.cta_path','site.home.eyebrow','site.logo_media_id','site.logo_dark_media_id','site.favicon_media_id','url.product','url.post','url.page','url.post_archive','url.product_archive','url.post_category','url.product_category','url.tag','url.page_hierarchical','url.taxonomy_hierarchical','seo.index_tags','media.cdn_url','theme.primary','theme.secondary','theme.radius'];
     }
 
     public static function validate(array $data): array {
@@ -28,6 +28,11 @@ final class Settings {
         if(in_array($key,['theme.primary','theme.secondary'],true)&&!preg_match('/^#[0-9a-fA-F]{6}$/D',$value))throw \Illuminate\Validation\ValidationException::withMessages(['value'=>'Màu HEX 6 ký tự.']);
         if($key==='theme.radius'&&(!ctype_digit($value)||(int)$value>32))throw \Illuminate\Validation\ValidationException::withMessages(['value'=>'Radius 0-32.']);
         if($key==='media.cdn_url'&&$value!==''&&!\App\Cms\Core\Security\UrlSafety::cdnBase($value))throw \Illuminate\Validation\ValidationException::withMessages(['value'=>'HTTPS CDN URL required.']);
+        if(in_array($key,['site.logo_media_id','site.logo_dark_media_id','site.favicon_media_id'],true)&&$value!==''){
+            $media=\App\Models\Media::query()->whereKey($value)->where('is_private',false)->where('status','active')->first();
+            if(!$media||!isset(\App\Cms\Core\Security\ImageUploadSecurity::EXTENSIONS[$media->mime]))throw \Illuminate\Validation\ValidationException::withMessages(['value'=>'Chỉ được chọn ảnh công khai, hợp lệ từ Thư viện media.']);
+            $value=(string)$media->id;
+        }
         if($key==='site.cta_path'&&$value!==''&&!\App\Cms\Core\Security\UrlSafety::localPath($value))throw \Illuminate\Validation\ValidationException::withMessages(['value'=>'CTA chỉ được dùng đường dẫn nội bộ an toàn.']);
         return ['key'=>$key,'value'=>$value];
     }
@@ -36,7 +41,7 @@ final class Settings {
         return (string)self::get($key,'');
     }
     public static function defaults(): array {
-        return ['site.name'=>'Universal CMS','site.description'=>'','site.hotline'=>'','site.footer'=>'Universal CMS','site.cta_label'=>'','site.cta_path'=>'','site.home.eyebrow'=>'','url.product'=>'/san-pham/{slug}','url.post'=>'/tin-tuc/{slug}','url.page'=>'/{slug}','url.post_archive'=>'/tin-tuc','url.product_archive'=>'/san-pham','url.post_category'=>'/chuyen-muc/{slug}','url.product_category'=>'/danh-muc-san-pham/{slug}','url.tag'=>'/tag/{slug}','url.page_hierarchical'=>'0','url.taxonomy_hierarchical'=>'0','seo.index_tags'=>'0','media.cdn_url'=>'','theme.primary'=>'#0f766e','theme.secondary'=>'#f59e0b','theme.radius'=>'16'];
+        return ['site.name'=>'Universal CMS','site.description'=>'','site.hotline'=>'','site.footer'=>'Universal CMS','site.cta_label'=>'','site.cta_path'=>'','site.home.eyebrow'=>'','site.logo_media_id'=>'','site.logo_dark_media_id'=>'','site.favicon_media_id'=>'','url.product'=>'/san-pham/{slug}','url.post'=>'/tin-tuc/{slug}','url.page'=>'/{slug}','url.post_archive'=>'/tin-tuc','url.product_archive'=>'/san-pham','url.post_category'=>'/chuyen-muc/{slug}','url.product_category'=>'/danh-muc-san-pham/{slug}','url.tag'=>'/tag/{slug}','url.page_hierarchical'=>'0','url.taxonomy_hierarchical'=>'0','seo.index_tags'=>'0','media.cdn_url'=>'','theme.primary'=>'#0f766e','theme.secondary'=>'#f59e0b','theme.radius'=>'16'];
     }
     public static function update(string $key, string $value, ?int $expectedVersion=null): Setting {
         if(self::isCanonicalRouteKey($key))throw \Illuminate\Validation\ValidationException::withMessages(['key'=>'Mẫu canonical chỉ được thay đổi qua dry-run và áp dụng URL.']);

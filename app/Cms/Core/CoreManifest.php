@@ -183,7 +183,7 @@ final class CoreManifest
             'app/Cms', 'app/Filament', 'app/Http', 'app/Jobs', 'app/Models', 'app/Policies', 'app/Providers',
             'database/migrations', 'resources/css', 'resources/js', 'resources/views/cms',
             'resources/views/filament', 'routes/web.php', 'routes/console.php', 'config/cms.php',
-            'bootstrap/app.php', 'bootstrap/providers.php', 'composer.json', 'artisan', 'public/index.php',
+            'bootstrap/app.php', 'bootstrap/providers.php', 'composer.json', 'artisan', 'public/index.php', 'public/favicon.svg',
         ];
     }
 

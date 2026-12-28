@@ -8,6 +8,7 @@ use App\Models\Content;
 use App\Models\PublishedContent;
 use App\Models\Setting;
 use App\Models\Term;
+use App\Models\UrlRoute;
 use Illuminate\Support\Facades\DB;
 
 /** Plans canonical changes without touching stored routes until apply() is explicitly called. */
@@ -17,13 +18,15 @@ final class UrlPatternMigration
 
     public function __construct(private readonly UrlRegistry $urls) {}
 
-    /** @param array<string,string> $patterns @return array{changes:array<int,array{kind:string,id:int,locale:string,old:?string,new:string}>,collisions:array<int,string>} */
+    /** @param array<string,string> $patterns @return array{changes:array<int,array{kind:string,id:int,locale:string,old:?string,new:string}>,aliases:array<int,array{kind:string,id:int,locale:string,path:string,redirect:string}>,collisions:array<int,string>} */
     public function dryRun(array $patterns): array
     {
         if (!\Illuminate\Support\Facades\Schema::hasColumn('url_registry','target_kind') || !\Illuminate\Support\Facades\Schema::hasColumn('canonical_urls','target_kind')) {
             throw new \Symfony\Component\HttpKernel\Exception\HttpException(503,'Cần chạy migration URL registry trước khi lập kế hoạch đổi URL.');
         }
         $changes = [];
+        $aliases = [];
+        $homepageAssignments = DB::table('cms_homepages')->pluck('content_id', 'locale')->all();
         foreach ($patterns as $key => $pattern) {
             if (in_array($key, ['url.page_hierarchical', 'url.taxonomy_hierarchical'], true)) {
                 Settings::validate(['key' => $key, 'value' => $pattern]);
@@ -48,11 +51,22 @@ final class UrlPatternMigration
             if ($kind === 'page' && (string) ($patterns['url.page_hierarchical'] ?? Settings::get('url.page_hierarchical', '0')) === '1') {
                 $slug = $this->pageSlugPath($content, $snapshot);
             }
-            $new = ($snapshot['custom_path'] ?? null) ?: str_replace('{slug}', $slug, $pattern);
-            if ($published->locale === 'en' && ! str_starts_with($new, '/en/')) {
-                $new = '/en'.$new;
+            $patternPath = ($snapshot['custom_path'] ?? null) ?: str_replace('{slug}', $slug, $pattern);
+            if ($published->locale === 'en' && ! str_starts_with($patternPath, '/en/')) {
+                $patternPath = '/en'.$patternPath;
             }
-            $new = $this->urls->normalize($new);
+            $patternPath = $this->urls->normalize($patternPath);
+            $isHomepage = $kind === 'page' && (int) ($homepageAssignments[$published->locale] ?? 0) === (int) $content->id;
+            if ($isHomepage) {
+                $rootPath = $published->locale === 'en' ? '/en' : '/';
+                $new = $rootPath;
+                if ($patternPath !== $rootPath) $aliases[] = ['kind' => 'content', 'id' => (int) $content->id, 'locale' => (string) $published->locale, 'path' => $patternPath, 'redirect' => $rootPath];
+                foreach (DB::table('url_registry')->where('target_kind', 'content')->where('target_id', $content->id)->where('locale', $published->locale)->where('path', '!=', $rootPath)->get(['path']) as $alias) {
+                    $aliases[] = ['kind' => 'content', 'id' => (int) $content->id, 'locale' => (string) $published->locale, 'path' => (string) $alias->path, 'redirect' => $rootPath];
+                }
+            } else {
+                $new = $patternPath;
+            }
             $changes[] = $this->change('content', (int) $content->id, (string) $published->locale, $new);
         }
 
@@ -103,7 +117,28 @@ final class UrlPatternMigration
             }
         }
 
-        return ['changes' => $changes, 'collisions' => array_values(array_unique($collisions))];
+        $uniqueAliases = [];
+        $aliasOwners = [];
+        foreach ($aliases as $alias) {
+            $identity = $alias['kind'].':'.$alias['id'].':'.$alias['locale'];
+            $aliasOwners[$alias['path']] ??= $identity;
+            if ($aliasOwners[$alias['path']] !== $identity) $collisions[] = $alias['path'].' (bí danh homepage trùng đích)';
+            $uniqueAliases[$alias['path'].':'.$identity] = $alias;
+
+            foreach ($changes as $change) {
+                $changeIdentity = $change['kind'].':'.$change['id'].':'.$change['locale'];
+                if ($change['new'] === $alias['path'] && $changeIdentity !== $identity) {
+                    $collisions[] = $alias['path'].' (trùng bí danh homepage)';
+                }
+            }
+
+            $existing = DB::table('url_registry')->where('path', $alias['path'])->first();
+            if ($existing && (($existing->target_kind ?? 'content') !== $alias['kind'] || (int) ($existing->target_id ?? $existing->content_id) !== $alias['id'])) {
+                $collisions[] = $alias['path'].' (bí danh homepage đang được dùng)';
+            }
+        }
+
+        return ['changes' => $changes, 'aliases' => array_values($uniqueAliases), 'collisions' => array_values(array_unique($collisions))];
     }
 
     /** @param array<string,string> $patterns */
@@ -123,6 +158,21 @@ final class UrlPatternMigration
                     DB::table('url_registry')->where('path', $old)->update(['canonical' => false, 'redirect_path' => $change['new'], 'status_code' => 301]);
                 }
                 DB::table('url_registry')->where('target_kind', $change['kind'])->where('target_id', $change['id'])->where('locale', $change['locale'])->where('canonical', false)->update(['redirect_path' => $change['new'], 'status_code' => 301]);
+            }
+            foreach ($plan['aliases'] as $alias) {
+                $route = UrlRoute::query()->where('path', $alias['path'])->lockForUpdate()->first();
+                if ($route && (($route->target_kind ?? 'content') !== $alias['kind'] || (int) ($route->target_id ?? $route->content_id) !== $alias['id'])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['path' => 'URL alias đã được dùng trong lúc áp dụng.']);
+                }
+                $route ??= UrlRoute::query()->create([
+                    'path' => $alias['path'], 'content_id' => $alias['kind'] === 'content' ? $alias['id'] : null,
+                    'target_kind' => $alias['kind'], 'target_id' => $alias['id'], 'locale' => $alias['locale'], 'canonical' => false,
+                ]);
+                $route->forceFill([
+                    'content_id' => $alias['kind'] === 'content' ? $alias['id'] : null,
+                    'target_kind' => $alias['kind'], 'target_id' => $alias['id'], 'locale' => $alias['locale'],
+                    'canonical' => false, 'redirect_path' => $alias['redirect'], 'status_code' => 301,
+                ])->save();
             }
             foreach ($patterns as $key => $value) {
                 if (in_array($key, [...self::PATTERN_KEYS, 'url.page_hierarchical', 'url.taxonomy_hierarchical'], true)) {

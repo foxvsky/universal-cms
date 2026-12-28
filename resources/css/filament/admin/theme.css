@@ -8,6 +8,48 @@
     font-family: var(--cms-font-sans);
 }
 
+.ucms-brand-preview { overflow: hidden; border: 1px solid #d8e0dc; border-radius: 14px; background: #fff; }
+.ucms-brand-preview small { display: block; padding: 8px 12px; color: #66756f; font-size: .72rem; font-weight: 650; letter-spacing: .02em; }
+.ucms-preview-header { display: flex; min-height: 72px; align-items: center; gap: 12px; padding: 12px 14px; }
+.ucms-preview-header img { display: block; width: auto; max-width: min(38%, 132px); height: 34px; object-fit: contain; }
+.ucms-preview-header strong { max-width: 38%; overflow: hidden; color: #12352c; font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.ucms-preview-header nav { display: flex; flex: 1; justify-content: flex-end; gap: 10px; color: #44564f; font-size: .63rem; }
+.ucms-preview-header i { width: 24px; height: 24px; flex: 0 0 24px; border: 1px solid #cbd5d0; border-radius: 50%; background: linear-gradient(135deg, #fff 46%, #dfe8e3 47%); }
+.ucms-brand-preview--dark { border-color: #253d37; background: #10231e; }
+.ucms-brand-preview--dark .ucms-preview-header strong { color: #f3f8f5; }
+.ucms-brand-preview--dark .ucms-preview-header nav { color: #d0ded7; }
+.ucms-brand-preview--dark .ucms-preview-header i { border-color: #59746a; background: linear-gradient(135deg, #263e36 46%, #506c60 47%); }
+.ucms-brand-preview--dark small { border-top: 1px solid #29433a; color: #c5d5ce; }
+.ucms-brand-preview--browser { padding: 10px 10px 0; background: #eef1f4; }
+.ucms-browser-chrome { display: flex; gap: 4px; padding: 2px 3px 8px; }
+.ucms-browser-chrome span { width: 7px; height: 7px; border-radius: 50%; background: #c2c9cf; }
+.ucms-browser-tab { display: flex; min-height: 38px; max-width: 230px; align-items: center; gap: 8px; border: 1px solid #d0d6dc; border-bottom-color: #fff; border-radius: 9px 9px 0 0; background: #fff; padding: 5px 9px; color: #26343d; font-size: .72rem; }
+.ucms-browser-tab img { width: 18px; height: 18px; flex: 0 0 18px; object-fit: contain; }
+.ucms-browser-tab span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ucms-browser-tab b { color: #7b8790; font-size: 1rem; font-weight: 400; }
+.ucms-brand-preview--browser small { border-top: 1px solid #d0d6dc; padding-left: 2px; }
+.ucms-settings-savebar { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--cms-border, #d8e0dc); padding-top: 18px; }
+.ucms-settings-save-status { margin: 0; color: #52645c; font-size: .875rem; }
+.ucms-settings-save-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dark .ucms-brand-preview { border-color: #475569; background: #111827; }
+.dark .ucms-preview-header strong { color: #f3f8f5; }
+.dark .ucms-preview-header nav { color: #d0ded7; }
+.ucms-brand-preview--light,
+.dark .ucms-brand-preview--light { border-color: #d8e0dc; background: #fff; }
+.ucms-brand-preview--light .ucms-preview-header strong,
+.dark .ucms-brand-preview--light .ucms-preview-header strong { color: #12352c; }
+.ucms-brand-preview--light .ucms-preview-header nav,
+.dark .ucms-brand-preview--light .ucms-preview-header nav { color: #44564f; }
+.ucms-brand-preview--dark,
+.dark .ucms-brand-preview--dark { border-color: #253d37; background: #10231e; }
+.ucms-brand-preview--dark .ucms-preview-header strong,
+.dark .ucms-brand-preview--dark .ucms-preview-header strong { color: #f3f8f5; }
+.ucms-brand-preview--dark .ucms-preview-header nav,
+.dark .ucms-brand-preview--dark .ucms-preview-header nav { color: #d0ded7; }
+.ucms-brand-preview--browser,
+.dark .ucms-brand-preview--browser { border-color: #d0d6dc; background: #eef1f4; }
+@media (max-width: 640px) { .ucms-preview-header { gap: 8px; padding: 10px; } .ucms-preview-header nav { gap: 6px; font-size: .56rem; } .ucms-preview-header img { max-width: 34%; height: 30px; } .ucms-settings-savebar { align-items: stretch; flex-direction: column; } .ucms-settings-save-actions { justify-content: flex-end; } }
+
 /* Keep the editor's native horizontal tabs discoverable and easy to reach on touch. */
 .fi-sc-tabs .fi-tabs {
     overscroll-behavior-inline: contain;

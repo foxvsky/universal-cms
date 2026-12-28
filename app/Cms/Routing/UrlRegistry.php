@@ -35,7 +35,7 @@ final class UrlRegistry
         }
         $segments=explode('/',ltrim($path,'/'));
         $reservedSegment=$segments[0]==='en'?($segments[1]??null):$segments[0];
-        if ($path==='/en' || in_array($reservedSegment, config('cms.reserved'), true)) {
+        if (in_array($reservedSegment, config('cms.reserved'), true)) {
             throw ValidationException::withMessages(['path' => 'URL dành riêng cho hệ thống.']);
         }
         return $path;
@@ -116,12 +116,71 @@ final class UrlRegistry
         });
     }
 
+    /** Assign the locale root as the only canonical URL for a published homepage. */
+    public function assignHomepage(Content $content, string $locale): void
+    {
+        if ($content->type !== 'page' || (string) $content->locale !== $locale) {
+            throw ValidationException::withMessages(['homepage' => 'Homepage phải là trang đã xuất bản cùng ngôn ngữ.']);
+        }
+
+        DB::transaction(function () use ($content, $locale): void {
+            $published = \App\Models\PublishedContent::query()
+                ->where('content_id', $content->id)->where('type', 'page')->first();
+            if (! $published) {
+                throw ValidationException::withMessages(['homepage' => 'Chỉ trang đã xuất bản mới có thể làm homepage.']);
+            }
+
+            $rootPath = $locale === 'en' ? '/en' : '/';
+            $root = UrlRoute::query()->where('path', $rootPath)->lockForUpdate()->first();
+            if ($root && ($root->target_kind ?? 'content') === 'content' && $root->target_id && (int) $root->target_id !== (int) $content->id) {
+                $previous = Content::query()->find((int) $root->target_id);
+                if ($previous && $previous->type === 'page' && \App\Models\PublishedContent::query()->where('content_id', $previous->id)->exists()) {
+                    $previousPublished = \App\Models\PublishedContent::query()->where('content_id', $previous->id)->first();
+                    if ($previousPublished) $this->reserveTarget('content', (int) $previous->id, $locale, $this->publishedPath($previous, $previousPublished), (int) $previous->id);
+                }
+            }
+
+            $slugPath = $this->publishedPath($content, $published);
+            if ($slugPath !== $rootPath) {
+                $slug = UrlRoute::query()->where('path', $slugPath)->lockForUpdate()->first();
+                if ($slug && (($slug->target_kind ?? 'content') !== 'content' || (int) $slug->target_id !== (int) $content->id)) {
+                    throw ValidationException::withMessages(['homepage' => 'URL trang chủ đang được một nội dung khác sử dụng.']);
+                }
+                $slug ??= UrlRoute::query()->create([
+                    'path' => $slugPath, 'content_id' => $content->id, 'target_kind' => 'content',
+                    'target_id' => $content->id, 'locale' => $locale, 'canonical' => false,
+                ]);
+                UrlRoute::query()->whereKey($slug->id)->update([
+                    'canonical' => false, 'redirect_path' => $rootPath, 'status_code' => 301,
+                    'content_id' => $content->id, 'target_kind' => 'content', 'target_id' => $content->id, 'locale' => $locale,
+                ]);
+            }
+
+            UrlRoute::query()->where('target_kind', 'content')->where('target_id', $content->id)
+                ->where('locale', $locale)->where('canonical', false)
+                ->update(['redirect_path' => $rootPath, 'status_code' => 301]);
+
+            $root ??= UrlRoute::query()->create(['path' => $rootPath, 'content_id' => $content->id, 'target_kind' => 'content', 'target_id' => $content->id, 'locale' => $locale, 'canonical' => true]);
+            UrlRoute::query()->where('target_kind', 'content')->where('target_id', $content->id)->where('locale', $locale)->where('canonical', true)->update(['canonical' => false]);
+            UrlRoute::query()->whereKey($root->id)->update([
+                'content_id' => $content->id, 'target_kind' => 'content', 'target_id' => $content->id,
+                'locale' => $locale, 'canonical' => true, 'redirect_path' => null,
+            ]);
+            DB::table('canonical_urls')->updateOrInsert(
+                ['target_kind' => 'content', 'target_id' => $content->id, 'locale' => $locale],
+                ['content_id' => $content->id, 'route_id' => $root->id],
+            );
+        });
+    }
+
     public function pathFor(int $id): ?string
     {
         if (! $this->supportsTypedTargets()) {
             return DB::table('canonical_urls')->join('url_registry','route_id','=','url_registry.id')->where('canonical_urls.content_id',$id)->value('url_registry.path');
         }
-        return $this->pathForTarget('content', $id, (string) (Content::query()->whereKey($id)->value('locale') ?? 'vi'));
+        $locale = (string) (\App\Models\PublishedContent::query()->where('content_id', $id)->value('locale')
+            ?? Content::query()->whereKey($id)->value('locale') ?? 'vi');
+        return $this->pathForTarget('content', $id, $locale);
     }
 
     public function pathForTarget(string $kind, int $id, string $locale = 'vi'): ?string
@@ -130,6 +189,9 @@ final class UrlRegistry
         return DB::table('canonical_urls')->join('url_registry', 'route_id', '=', 'url_registry.id')
             ->where('canonical_urls.target_kind', $kind)->where('canonical_urls.target_id', $id)
             ->where('canonical_urls.locale', $locale)->where('url_registry.canonical', true)
+            ->whereColumn('url_registry.target_kind', 'canonical_urls.target_kind')
+            ->whereColumn('url_registry.target_id', 'canonical_urls.target_id')
+            ->whereColumn('url_registry.locale', 'canonical_urls.locale')
             ->value('url_registry.path');
     }
 
@@ -138,6 +200,18 @@ final class UrlRegistry
         $kind = $type.'_archive';
         $id = self::ARCHIVES[$kind] ?? null;
         return $id ? $this->pathForTarget($kind, $id, $locale) : null;
+    }
+
+    public function homepagePath(string $locale = 'vi'): string
+    {
+        $contentId = DB::table('cms_homepages')->where('locale', $locale)->value('content_id');
+        return $contentId ? ($this->pathForTarget('content', (int) $contentId, $locale) ?? ($locale === 'en' ? '/en' : '/')) : ($locale === 'en' ? '/en' : '/');
+    }
+
+    public function hasHomepageCanonicalRoute(string $locale = 'vi'): bool
+    {
+        $path = $locale === 'en' ? '/en' : '/';
+        return UrlRoute::query()->where('path', $path)->where('target_kind', 'content')->where('locale', $locale)->where('canonical', true)->exists();
     }
 
     public function termPath(Term $term, string $locale = 'vi'): string
@@ -203,5 +277,16 @@ final class UrlRegistry
             $parentId = DB::table('pages')->where('content_id', $parent->id)->value('parent_id');
         }
         return str_replace('{slug}', implode('/', [...$slugs, '{slug}']), $pattern);
+    }
+
+    private function publishedPath(Content $content, \App\Models\PublishedContent $published): string
+    {
+        $snapshot = (array) $published->snapshot;
+        $record = clone $content;
+        $record->slug = (string) ($snapshot['slug'] ?? $content->slug);
+        $record->custom_path = $snapshot['custom_path'] ?? null;
+        $record->locale = (string) $published->locale;
+
+        return $this->canonicalPath($record);
     }
 }

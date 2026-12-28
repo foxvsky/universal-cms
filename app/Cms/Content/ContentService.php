@@ -114,10 +114,15 @@ final class ContentService {
                 $snapshot=$revision->snapshot;
                 $snapshot['custom_fields']=app(FieldEngine::class)->publicValues($c->type,app(FieldEngine::class)->validate($c->type,$snapshot['custom_fields']??[]));
                 $snapshot['template_blocks']=($template=\App\Models\CmsTemplate::where('key',$snapshot['template_key']??'')->first())?app(\App\Cms\Rendering\BlockEngine::class)->validate($template->blocks??[]):[];
-                $this->urls->reserve($c,$this->urls->canonicalPath($c));
                 $existingPublished = PublishedContent::query()->where('content_id', $c->id)->lockForUpdate()->first();
                 $publicationTime = now();
                 $published=PublishedContent::updateOrCreate(['content_id'=>$c->id],['revision_id'=>$revision->id,'type'=>$c->type,'title'=>$c->title,'term_id'=>$c->term_id,'price'=>$c->type==='product'?($snapshot['price']??null):null,'featured'=>$c->featured,'snapshot'=>$snapshot,'locale'=>$c->locale,'translation_group'=>$c->translation_group,'published_at'=>$existingPublished?->published_at ?? $publicationTime,'updated_at'=>$publicationTime]);
+                $homepageLocale = DB::table('cms_homepages')->where('content_id', $c->id)->value('locale');
+                if ($homepageLocale !== null && (string) $homepageLocale !== (string) $c->locale) {
+                    throw ValidationException::withMessages(['locale' => 'Hãy gỡ hoặc chuyển homepage trước khi đổi ngôn ngữ của trang.']);
+                }
+                if ($homepageLocale !== null) $this->urls->assignHomepage($c, (string) $homepageLocale);
+                else $this->urls->reserve($c,$this->urls->canonicalPath($c));
                 app(FieldEngine::class)->project($published,$snapshot['custom_fields']);
                 DB::table('published_term_links')->where('published_content_id',$published->id)->delete();
                 foreach(array_unique(array_filter(array_merge($snapshot['term_ids']??[],[$c->term_id]))) as $term)DB::table('published_term_links')->insert(['published_content_id'=>$published->id,'term_id'=>$term]);
@@ -149,6 +154,7 @@ final class ContentService {
     private function setHomepageRecord(Content $record, string $locale): void
     {
         if ($record->type !== 'page') throw ValidationException::withMessages(['homepage' => 'Chỉ trang mới có thể làm homepage.']);
+        if ((string) $record->locale !== $locale) throw ValidationException::withMessages(['homepage' => 'Ngôn ngữ homepage phải khớp với ngôn ngữ của trang.']);
         $detail = DB::table('pages')->where('content_id', $record->id)->first();
         if ($detail && $detail->parent_id !== null) throw ValidationException::withMessages(['homepage' => 'Homepage phải là trang gốc (không có trang cha).']);
         if (!PublishedContent::where('content_id', $record->id)->exists()) throw ValidationException::withMessages(['homepage' => 'Chỉ trang đã xuất bản mới có thể làm homepage.']);
@@ -156,6 +162,7 @@ final class ContentService {
             ['locale' => $locale],
             ['content_id' => $record->id, 'updated_at' => now(), 'created_at' => now()]
         );
+        $this->urls->assignHomepage($record, $locale);
     }
 
     public function setHomepage(User $actor, Content $record, ?string $locale = null): void

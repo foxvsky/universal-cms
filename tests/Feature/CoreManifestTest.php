@@ -9,12 +9,14 @@ function coreFixture(): string
     mkdir($root.'/routes', 0777, true);
     mkdir($root.'/config', 0777, true);
     mkdir($root.'/bootstrap', 0777, true);
+    mkdir($root.'/public', 0777, true);
     mkdir($root.'/project', 0777, true);
     file_put_contents($root.'/app/Cms/Core.php', '<?php return 1;');
     file_put_contents($root.'/routes/web.php', '<?php return 4;');
     file_put_contents($root.'/routes/console.php', '<?php return 5;');
     file_put_contents($root.'/config/cms.php', '<?php return 6;');
     file_put_contents($root.'/bootstrap/app.php', '<?php return 7;');
+    file_put_contents($root.'/public/favicon.svg', '<svg/>');
     file_put_contents($root.'/routes/project.php', '<?php return 2;');
     file_put_contents($root.'/config/project.php', '<?php return 8;');
     file_put_contents($root.'/project/site.php', '<?php return 3;');
@@ -30,6 +32,7 @@ it('generates and verifies a clean manifest on first run', function () {
     expect($manifest['core_version'])->toBe('0.5-RC1')
         ->and($manifest['release_commit'])->toBe(str_repeat('a', 40))
         ->and($manifest['checksums'])->toHaveKey('app/Cms/Core.php')
+        ->and($manifest['checksums'])->toHaveKey('public/favicon.svg')
         ->and($service->verify())->toMatchArray(['modified' => [], 'missing' => [], 'unexpected' => [], 'errors' => []]);
 });
 

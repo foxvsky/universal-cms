@@ -68,7 +68,15 @@
     .ucms-media-picker-trigger .ucms-media-picker-trigger-hint { margin: 3px 0 0; color: #4b5563; font-size: 12px; }
     .dark .ucms-media-picker-trigger .ucms-media-picker-trigger-title { color: #f9fafb; }
     .dark .ucms-media-picker-trigger .ucms-media-picker-trigger-hint { color: #d1d5db; }
+    .ucms-media-picker-field { display: flex; align-items: stretch; gap: 8px; }
+    .ucms-media-picker-trigger { flex: 1 1 auto; min-width: 0; }
+    .ucms-media-picker-remove { flex: 0 0 auto; align-self: center; min-height: 44px; border: 1px solid #b91c1c; border-radius: 10px; background: #fff; padding: 8px 12px; color: #991b1b; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+    .ucms-media-picker-remove:hover { background: #fef2f2; }
+    .dark .ucms-media-picker-remove { border-color: #f87171; background: #1f1115; color: #fecaca; }
+    .ucms-media-picker-remove:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
     @media (max-width: 640px) {
+        .ucms-media-picker-field { flex-direction: column; }
+        .ucms-media-picker-remove { align-self: flex-start; }
         .ucms-media-picker-dialog { align-items: flex-end; padding: 0; }
         .ucms-media-picker-dialog > .absolute:not(.ucms-media-picker-backdrop) { align-items: flex-end; padding: 0; }
         .ucms-media-picker-panel { width: 100%; height: 94dvh; border-radius: 18px 18px 0 0; }
@@ -83,13 +91,15 @@
 <div
     x-data="mediaPicker({
         statePath: @js($statePath),
+        fieldTitle: @js($fieldTitle),
+        modalTitle: @js($modalTitle),
         multiple: @js($isMultipleSelection),
         publicOnly: @js($publicOnly ?? false),
         initialSelected: @js($initialIds),
         canUpload: @js($canUpload ?? false),
     })"
     x-init="init()"
-    class="media-picker-field"
+    class="media-picker-field ucms-media-picker-field"
     data-media-picker
 >
     {{-- Trigger --}}
@@ -98,6 +108,7 @@
         @click="open()"
         class="ucms-media-picker-trigger"
         aria-haspopup="dialog"
+            aria-label="{{ count($selectedMedia) ? 'Thay '.$fieldTitle : 'Chọn '.$fieldTitle }}"
     >
         @if(!empty($selectedMedia))
             <div class="flex items-center gap-3">
@@ -117,11 +128,12 @@
                     @endif
                 </div>
                 <div class="min-w-0 flex-1">
+                    <p class="ucms-media-picker-trigger-title">{{ $fieldTitle }}</p>
                     <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
                         {{ collect($selectedMedia)->pluck('name')->implode(', ') }}
                     </p>
                     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        {{ count($selectedMedia) }} ảnh đã chọn · Bấm để thay đổi
+                        Đã chọn {{ count($selectedMedia) }} ảnh · Nhấn để thay
                     </p>
                 </div>
             </div>
@@ -133,17 +145,20 @@
                     </svg>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="ucms-media-picker-trigger-title">Chọn ảnh</p>
-                    <p class="ucms-media-picker-trigger-hint">Bấm để mở thư viện media{{ $isMultipleSelection ? ' (có thể chọn nhiều ảnh)' : '' }}</p>
+                    <p class="ucms-media-picker-trigger-title">Chọn {{ $fieldTitle }}</p>
+                    <p class="ucms-media-picker-trigger-hint">Chọn từ Thư viện ảnh{{ $isMultipleSelection ? ' · có thể chọn nhiều ảnh' : '' }}</p>
                 </div>
                 <span aria-hidden="true" class="shrink-0 text-xl font-semibold text-orange-700 dark:text-orange-300">›</span>
             </div>
         @endif
     </button>
+    @if(!empty($selectedMedia))
+        <button type="button" class="ucms-media-picker-remove" @click.stop="clear()" aria-label="Gỡ {{ $fieldTitle }}">Gỡ ảnh</button>
+    @endif
 
     {{-- Modal --}}
     <template x-if="openState">
-        <div class="fixed inset-0 z-[100] ucms-media-picker-dialog" role="dialog" aria-modal="true" aria-label="Thư viện media" @keydown.escape.window="if(openState) cancel()">
+        <div class="fixed inset-0 z-[100] ucms-media-picker-dialog" role="dialog" aria-modal="true" :aria-label="modalTitle" @keydown.escape.window="if(openState) cancel()">
             <div class="absolute inset-0 bg-gray-950/70 backdrop-blur-[2px] ucms-media-picker-backdrop" @click="cancel()"></div>
 
             <div class="absolute inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4">
@@ -151,7 +166,7 @@
                     {{-- Header --}}
                     <div class="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700 sm:px-5">
                         <div>
-                            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Thư viện media</h2>
+                            <h2 class="text-base font-semibold text-gray-900 dark:text-white" x-text="modalTitle"></h2>
                             <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                                 <span x-text="multiple ? 'Chọn một hoặc nhiều ảnh, rồi bấm Xác nhận.' : 'Chọn một ảnh, rồi bấm Xác nhận.'"></span>
                             </p>
@@ -302,6 +317,8 @@
         window.mediaPicker = function (opts) {
             return {
                 statePath: opts.statePath,
+                fieldTitle: opts.fieldTitle,
+                modalTitle: opts.modalTitle,
                 multiple: !!opts.multiple,
                 publicOnly: !!opts.publicOnly,
                 canUpload: !!opts.canUpload,
@@ -351,9 +368,15 @@
                     this.openState = false;
                     this.draft = [...this.selected];
                 },
-                confirm() {
+                async clear() {
+                    this.selected = [];
+                    this.draft = [];
+                    if (this.$wire && typeof this.$wire.set === 'function') await this.$wire.set(this.statePath, this.multiple ? [] : null, true);
+                    this.openState = false;
+                },
+                async confirm() {
                     var value = this.multiple ? [...this.draft] : (this.draft[0] ?? null);
-                    if (this.$wire && typeof this.$wire.set === 'function') this.$wire.set(this.statePath, value);
+                    if (this.$wire && typeof this.$wire.set === 'function') await this.$wire.set(this.statePath, value, true);
                     this.selected = [...this.draft];
                     this.openState = false;
                 },

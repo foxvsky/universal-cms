@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use RuntimeException;
 
 final class ProjectExtensionServiceProvider extends ServiceProvider
 {
@@ -35,7 +34,9 @@ final class ProjectExtensionServiceProvider extends ServiceProvider
 
         $theme = (string) config('project.theme', 'default');
         if (preg_match('/\A[a-zA-Z0-9_-]+\z/', $theme) !== 1) {
-            throw new RuntimeException('The configured project theme name is invalid.');
+            // An invalid project theme must not prevent Laravel from booting.
+            // ThemeViewResolver will use the matching core cms.* template.
+            return;
         }
 
         $themePath = $this->projectPath('resources/themes/'.$theme);

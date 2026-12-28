@@ -31,7 +31,7 @@ it('accepts valid settings and reads updates immediately', function () {
 it('renders grouped settings screens only for users with settings access', function () {
     $admin = \App\Models\User::create(['name'=>'Settings Admin','email'=>'settings-admin@example.test','password'=>'FixtureOnly_123!','role'=>'super_admin','active'=>true]);
     $editor = \App\Models\User::create(['name'=>'SEO','email'=>'settings-seo@example.test','password'=>'FixtureOnly_123!','role'=>'seo','active'=>true]);
-    $this->actingAs($admin)->get('/admin/settings/configure')->assertOk()->assertSee('Thông tin website')->assertSee('Đường dẫn nội dung')->assertSee('URL CDN HTTPS');
+    $this->actingAs($admin)->get('/admin/settings/configure')->assertOk()->assertSee('Thông tin website')->assertSee('Logo website')->assertSee('Logo nền tối')->assertSee('Biểu tượng favicon')->assertSee('600 × 180 px')->assertSee('512 × 512 px')->assertSee('Xem trước đầu trang sáng')->assertSee('Xem trước đầu trang nền tối')->assertSee('Xem trước thẻ trình duyệt')->assertSee('Chọn Logo website')->assertSee('Chọn Biểu tượng favicon')->assertSee('Đường dẫn nội dung')->assertSee('URL CDN HTTPS');
     $this->flushSession();
     $this->actingAs($editor)->get('/admin/settings/configure')->assertForbidden();
 });
@@ -52,6 +52,36 @@ it('saves grouped settings through the existing validator and versioned service'
 
     expect(Settings::get('site.name'))->toBe('After')
         ->and((int)Setting::where('key','site.name')->value('version'))->toBe(1);
+});
+
+it('tracks unsaved form edits and clears the state on reset or save', function () {
+    $admin = \App\Models\User::create(['name'=>'Settings Admin','email'=>'settings-dirty@example.test','password'=>'FixtureOnly_123!','role'=>'super_admin','active'=>true]);
+    Setting::create(['key'=>'site.name','value'=>'Saved name','version'=>0]);
+
+    $form = \Livewire\Livewire::actingAs($admin)->test(\App\Filament\Pages\ManageSettings::class)
+        ->assertSet('hasUnsavedChanges', false)
+        ->set('data.site.name', 'Draft name')
+        ->assertSet('hasUnsavedChanges', true)
+        ->call('resetUnsavedChanges')
+        ->assertSet('hasUnsavedChanges', false)
+        ->set('data.site.name', 'Saved name')
+        ->set('data.site.description', '')
+        ->set('data.site.hotline', '')
+        ->set('data.site.footer', '')
+        ->set('data.site.home.eyebrow', '')
+        ->set('data.site.cta_label', '')
+        ->set('data.site.cta_path', '')
+        ->set('data.url.product', '/san-pham/{slug}')
+        ->set('data.url.post', '/tin-tuc/{slug}')
+        ->set('data.url.page', '/{slug}')
+        ->set('data.media.cdn_url', '')
+        ->set('data.theme.primary', '#0f766e')
+        ->set('data.theme.secondary', '#f59e0b')
+        ->set('data.theme.radius', '16')
+        ->call('save')
+        ->assertSet('hasUnsavedChanges', false);
+
+    expect($form->get('hasUnsavedChanges'))->toBeFalse();
 });
 
 it('SET-F10/AC04: exports only allowlisted non-secret settings', function () {

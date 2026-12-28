@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="{{ app(\App\Cms\Appearance\SiteBranding::class)->resolve()['favicon'] }}">
 <title>@yield('title',e($seo['title'] ?? \App\Cms\Core\Settings::get('site.name','Universal CMS')))</title>
 <meta name="description" content="@yield('description',e($seo['description'] ?? \App\Cms\Core\Settings::get('site.description','')))">
 <meta name="theme-color" content="#0f766e">
@@ -13,7 +14,7 @@
 <header class="site-header">
   <div class="container header-row">
     <a class="brand" href="/" aria-label="Trang chủ">
-      <span class="brand-name">{{ \App\Cms\Core\Settings::get('site.name','Universal CMS') }}</span>
+      @include('cms.branding')
     </a>
     <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span><span></span><span class="sr-only">Menu</span>
@@ -33,7 +34,7 @@
 <footer class="site-footer">
   <div class="container footer-grid">
     <div>
-      <div class="footer-brand">{{ \App\Cms\Core\Settings::get('site.name','Universal CMS') }}</div>
+      <div class="footer-brand">@include('cms.branding')</div>
       <p class="muted">{{ \App\Cms\Core\Settings::get('site.description','') }}</p>
       @if($hotline=\App\Cms\Core\Settings::get('site.hotline',''))
       <p><strong>Hotline:</strong> <a href="tel:{{ preg_replace('/\s+/','',$hotline) }}">{{ $hotline }}</a></p>

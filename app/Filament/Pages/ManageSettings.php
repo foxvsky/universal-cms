@@ -4,7 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Cms\Core\Settings;
 use App\Cms\Routing\UrlPatternMigration;
+use App\Filament\Support\Fields;
 use App\Models\Setting;
+use App\Models\Media;
+use App\Cms\Media\MediaUrl;
+use App\Cms\Core\Security\ImageUploadSecurity;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\TextInput;
@@ -18,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
 
 class ManageSettings extends Page
 {
@@ -33,6 +38,8 @@ class ManageSettings extends Page
 
     /** @var array<string, int> */
     public array $versions = [];
+
+    public bool $hasUnsavedChanges = false;
 
     public function mount(): void
     {
@@ -52,11 +59,25 @@ class ManageSettings extends Page
     {
         return $schema->statePath('data')->components([
             Section::make('Thông tin website')->description('Tên, mô tả và nội dung hiển thị chung.')->columns(2)->schema([
-                TextInput::make('site.name')->label('Tên website')->maxLength(1000),
+                TextInput::make('site.name')->label('Tên website')->live()->maxLength(1000),
                 Textarea::make('site.description')->label('Mô tả mặc định')->rows(3)->maxLength(1000),
                 TextInput::make('site.hotline')->label('Hotline')->maxLength(1000),
                 TextInput::make('site.home.eyebrow')->label('Dòng giới thiệu trang chủ')->maxLength(1000),
                 Textarea::make('site.footer')->label('Nội dung chân trang')->rows(3)->maxLength(1000)->columnSpanFull(),
+            ]),
+            Section::make('Thương hiệu')->columns(['default' => 1, 'xl' => 3])->schema([
+                Section::make('Logo website')->description('Dùng ở đầu và cuối trang · Kích thước gợi ý: 600 × 180 px, PNG hoặc WebP nền trong suốt.')->schema([
+                    Placeholder::make('branding.logo.preview')->label('Xem trước đầu trang sáng')->content(fn(): HtmlString => $this->brandingPreview('light')),
+                    Fields::media('site.logo_media_id', 'Logo website')->live()->publicOnly()->mediaPickerTitle('Chọn logo website'),
+                ]),
+                Section::make('Logo nền tối')->description('Dùng trên nền tối · Kích thước gợi ý: 600 × 180 px, PNG hoặc WebP nền trong suốt.')->schema([
+                    Placeholder::make('branding.dark_logo.preview')->label('Xem trước đầu trang nền tối')->content(fn(): HtmlString => $this->brandingPreview('dark')),
+                    Fields::media('site.logo_dark_media_id', 'Logo nền tối')->live()->publicOnly()->mediaPickerTitle('Chọn logo nền tối'),
+                ]),
+                Section::make('Biểu tượng favicon')->description('Biểu tượng trên tab trình duyệt · Kích thước gợi ý: 512 × 512 px, PNG hoặc WebP hình vuông.')->schema([
+                    Placeholder::make('branding.favicon.preview')->label('Xem trước thẻ trình duyệt')->content(fn(): HtmlString => $this->brandingPreview('favicon')),
+                    Fields::media('site.favicon_media_id', 'Biểu tượng favicon')->live()->publicOnly()->mediaPickerTitle('Chọn favicon'),
+                ]),
             ]),
             Section::make('Nút hành động')->description('CTA chỉ nhận đường dẫn nội bộ an toàn.')->columns(2)->schema([
                 TextInput::make('site.cta_label')->label('Nhãn nút')->maxLength(1000),
@@ -120,7 +141,56 @@ class ManageSettings extends Page
             }
         });
 
+        $this->hasUnsavedChanges = false;
+
         Notification::make()->title('Đã lưu cài đặt')->success()->send();
+    }
+
+    public function updatedData(): void
+    {
+        $this->hasUnsavedChanges = true;
+    }
+
+    public function resetUnsavedChanges(): void
+    {
+        abort_unless(Gate::allows('update', Setting::query()->first() ?? new Setting), 403);
+        $formState = [];
+        foreach (Settings::exportSafe() as $key => $value) data_set($formState, $key, $value);
+        $this->getSchema('form')?->fill($formState);
+        $this->hasUnsavedChanges = false;
+        Notification::make()->title('Đã bỏ thay đổi chưa lưu')->success()->send();
+    }
+
+    private function brandingPreview(string $mode): HtmlString
+    {
+        // Branding previews live inside a nested Section state container.
+        // Read directly from the page state so nested Get paths cannot drift.
+        $name = trim((string) data_get($this->data, 'site.name')) ?: 'Universal CMS';
+        $logoId = $mode === 'dark' ? (data_get($this->data, 'site.logo_dark_media_id') ?: data_get($this->data, 'site.logo_media_id')) : data_get($this->data, 'site.logo_media_id');
+        $faviconId = data_get($this->data, 'site.favicon_media_id');
+        $logo = $this->brandingImageUrl($logoId);
+        $favicon = $this->brandingImageUrl($faviconId) ?? asset('favicon.svg');
+
+        if ($mode === 'favicon') {
+            return new HtmlString('<div class="ucms-brand-preview ucms-brand-preview--browser"><div class="ucms-browser-chrome"><span></span><span></span><span></span></div><div class="ucms-browser-tab"><img src="'.e($favicon).'" alt=""><span>'.e($name).'</span><b aria-hidden="true">×</b></div><small>Thẻ trình duyệt · favicon</small></div>');
+        }
+
+        $class = $mode === 'dark' ? 'ucms-brand-preview--dark' : 'ucms-brand-preview--light';
+        $mark = $logo ? '<img src="'.e($logo).'" alt="'.e($name).'">' : '<strong>'.e($name).'</strong>';
+        $modeLabel = $mode === 'dark' ? 'Chế độ nền tối · đầu trang' : 'Chế độ nền sáng · đầu trang';
+
+        return new HtmlString('<div class="ucms-brand-preview '.$class.'"><div class="ucms-preview-header">'.$mark.'<nav aria-hidden="true"><span>Giới thiệu</span><span>Dịch vụ</span><span>Liên hệ</span></nav><i aria-hidden="true"></i></div><small>'.$modeLabel.'</small></div>');
+    }
+
+    private function brandingImageUrl(mixed $id): ?string
+    {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if (! $id || $id < 1) return null;
+        $media = Media::query()->whereKey($id)->where('is_private', false)->where('status', 'active')->first();
+        if (! $media || ! isset(ImageUploadSecurity::EXTENSIONS[$media->mime])) return null;
+        $url = app(MediaUrl::class)->url((int) $media->id);
+
+        return $url ? $url.(str_contains($url, '?') ? '&' : '?').'v='.$media->version : null;
     }
 
     public function previewUrlMigration(): void

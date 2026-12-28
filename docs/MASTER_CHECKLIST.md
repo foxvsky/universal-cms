@@ -258,6 +258,9 @@ Acceptance: [module spec](modules/SEO.md)
 
 ## THEME — Theme Manager, SDK and Design Tokens (V0.5, P0)
 
+- [x] THEME-RF-01 Native trusted storefront view resolution for home/detail/catalog/taxonomy/search with per-view core fallback (2026-12-28; see PROGRESS.md; module-manager scope below remains open)
+- [x] THEME-RF-02 Admin-managed public logo/dark logo/favicon, shared storefront/admin branding, fallback and regression coverage (2026-12-28; see PROGRESS.md)
+- [x] THEME-RF-03 Assigned homepage has one per-locale UrlRegistry canonical through replacement and URL pattern migration; slug aliases flatten, collision preview matches apply, and query/breadcrumb/hreflang/sitemap remain aligned (2026-12-28; PHP 8.3 Docker full-suite evidence in PROGRESS.md)
 - [ ] THEME-F01 Manifest
 - [ ] THEME-F02 active theme
 - [ ] THEME-F03 theme preview
@@ -516,6 +519,7 @@ Acceptance: [module spec](modules/RELEASE.md)
 - [x] UX-RF-01 Updated the three primary menu destinations through Filament and created/enabled the `contact` form required by `/forms/contact`; public destinations were browser-verified. Admin-only diagnostics and responsive dropdown layout have regression coverage.
 - [x] UX-RF-02 Catalog/search headings, type-specific sorting, responsive filter layout, reset and empty states are implemented. Mixed currencies suppress common price sorting and show an explanation; quote-only cards remain explicit.
 - [x] UX-RF-03 Grouped typed settings page uses the existing allowlist, validation, and versioned update service; route/permission and save behavior have feature tests.
+- [x] UX-RF-07 Branding Settings has Website Logo, Dark Mode Logo, and Favicon cards with public MediaPicker selection, live light/dark/tab previews, remove/reset/dirty state, and actual admin browser review (2026-12-28; see PROGRESS.md).
 - [x] UX-RF-04 Dashboard shortcuts are shorter; product editor fields are grouped, SEO preview renders, and media uses a thumbnail grid with existing actions/filters.
 - [x] UX-RF-05 Docker full suite **208 tests / 964 assertions PASS**, Vite build PASS, and `git diff --check` PASS. Automated isolated draft-to-lead workflow is covered by the full suite.
 - [ ] UX-RF-06 PARTIAL: in-app mobile-width, light/dark mode, storefront skip-link focus, media grid, and SEO preview were checked. Desktop/tablet, complete keyboard traversal, contrast measurement, and exported screenshot files remain open. Captures are inline in the browser review output only.

@@ -11,7 +11,8 @@ final class Breadcrumbs
     /** @return array<int,array{label:string,url:?string}> */
     public function forPublished(PublishedContent $record, array $snapshot): array
     {
-        $items = [['label' => 'Trang chủ', 'url' => '/']];
+        $urls = app(UrlRegistry::class);
+        $items = [['label' => 'Trang chủ', 'url' => $urls->homepagePath((string) $record->locale)]];
 
         if ($record->type === 'page') {
             $chain = [];
@@ -23,7 +24,7 @@ final class Breadcrumbs
                 $seen[] = $cid;
                 $pub = PublishedContent::where('content_id', $cid)->first();
                 if ($pub) {
-                    $chain[] = ['label' => (string) ($pub->snapshot['title'] ?? $pub->title), 'url' => app(UrlRegistry::class)->pathFor($cid)];
+                    $chain[] = ['label' => (string) ($pub->snapshot['title'] ?? $pub->title), 'url' => $urls->pathFor($cid)];
                 }
                 $cursor = DB::table('pages')->where('content_id', $cid)->value('parent_id');
             }
@@ -32,7 +33,7 @@ final class Breadcrumbs
             }
         } else {
             $label = $record->type === 'product' ? 'Sản phẩm' : ($record->type === 'post' ? 'Tin tức' : 'Nội dung');
-            $url = in_array($record->type,['product','post'],true) ? app(UrlRegistry::class)->archivePath($record->type,(string)$record->locale) : null;
+            $url = in_array($record->type,['product','post'],true) ? $urls->archivePath($record->type,(string)$record->locale) : null;
             $items[] = ['label' => $label, 'url' => $url];
             $termId=(int)($snapshot['term_id']??0);
             if($termId && ($term=\App\Models\Term::query()->find($termId))){
