@@ -1,6 +1,7 @@
 # AGENTS.md — Universal CMS Framework
 
 ## Core ownership (0.5-RC1)
+- Before any source change, read `docs/CORE_OWNERSHIP.md` and `docs/CORE_UPGRADE.md`; before adding project behavior, also read `docs/PROJECT_SETUP.md`. Follow the source ownership and approved-manifest upgrade boundaries in those guides.
 - Treat paths listed in `core-manifest.json` as protected CORE files in derived projects. Do not edit them locally; submit fixes to Universal CMS and consume an approved release.
 - Industry-specific behavior belongs in the documented project extension directories in `docs/CORE_OWNERSHIP.md`.
 - Before release packaging run `php artisan cms:core:verify`; a non-zero result blocks packaging. Never regenerate a derived project's manifest to bless local core edits.

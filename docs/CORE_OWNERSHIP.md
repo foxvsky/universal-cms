@@ -1,42 +1,64 @@
-# Universal CMS core ownership and project extensions
+# Core ownership and project boundaries
 
-## Ownership classes
+Universal CMS `v0.5-RC1` ships a trusted `core-manifest.json`. In derived projects, paths covered by that manifest are upstream-owned CORE files. Do not patch them locally to implement project behavior. Submit a core fix upstream and consume an approved release. The list below mirrors the manifest's `protected_paths`; the manifest is the checksum authority.
 
-| Class | Current paths | Rule |
-|---|---|---|
-| CORE | `app/Cms`, `app/Models`, `app/Http`, `app/Filament`, `app/Providers`, `bootstrap`, `config/cms.php`, `database/migrations`, `routes/web.php`, `routes/console.php`, `resources/views/cms`, `resources/views/filament`, `resources/js`, `resources/css`, `composer.json` | Shared engine and contracts. Changes belong in Universal CMS and are checksum-protected. |
-| PROJECT | `app/Project`, `config/project.php`, `routes/project.php`, `database/project-migrations`, `database/project-seeders`, `resources/themes/<theme>`, `tests/Project` | Project-owned paths loaded by `ProjectExtensionServiceProvider` where supported. Project providers/seeders remain explicitly registered/run by the project. |
-| SHARED CONTRACT | `app/Cms/Extension/TrustedExtension.php`, `app/Cms/Extension/ExtensionRegistry.php`, `app/Cms/Rendering/ComponentRegistry.php`, `app/Cms/Core/ModuleManifest.php`, `config/cms.php` extension/module keys, Laravel provider/event APIs | Stable integration boundary only to the extent implemented by those interfaces. Contract changes require a core release. |
-| GENERATED/LOCAL | `.env*` except `.env.example`, `.agents`, `.codex`, `vendor`, `node_modules`, `public/build`, `bootstrap/cache`, `storage` runtime content, logs, backups, QA/restore data, `core-manifest.json` | Never include secrets, runtime data, local tooling, or generated artifacts in protected checksums or release ZIP. |
+## Protected CORE paths
 
-The table classifies the current repository. It is not an automatic ownership detector; `core-manifest.json` is the concrete protected-file inventory.
+| Manifest path | Ownership |
+| --- | --- |
+| `app/Cms` | CMS engines and shared domain services |
+| `app/Filament` | Core administration resources and UI |
+| `app/Http` | Core HTTP controllers, middleware, and requests |
+| `app/Jobs` | Core queued jobs |
+| `app/Models` | Core persistence models |
+| `app/Policies` | Core authorization policies |
+| `app/Providers` | Core and extension bootstrap providers |
+| `database/migrations` | Core schema migrations |
+| `resources/css` | Core styles and build inputs |
+| `resources/js` | Core JavaScript and build inputs |
+| `resources/views/cms` | Core storefront views |
+| `resources/views/filament` | Core Filament views |
+| `routes/web.php` | Core web routes |
+| `routes/console.php` | Core Artisan commands and schedule |
+| `config/cms.php` | CMS configuration |
+| `bootstrap/app.php` | Laravel application bootstrap |
+| `bootstrap/providers.php` | Provider registration |
+| `composer.json` | PHP dependency contract |
+| `artisan` | Artisan entry point |
+| `public/index.php` | HTTP entry point |
 
-## Supported extension points
+Manifest directory entries cover their protected descendants according to the manifest's checksums and verifier rules. Do not infer that unlisted neighboring paths are protected.
 
-- Trusted PHP extensions implement `App\Cms\Extension\TrustedExtension`, are listed in `config('cms.extensions')`, and expose named callable components through `ExtensionRegistry`. They are deployed code, never admin-authored code.
-- Module declarations in `config/cms.php` are validated by `ModuleManifest` for enabled state, dependencies and cycles. They do not currently discover or boot arbitrary module providers.
-- `ComponentRegistry` is the supported rendering seam for built-in and trusted extension components.
-- Laravel service providers and events are available. Register a project provider through Laravel's provider configuration; use framework events/interfaces actually present in the codebase. Core publication audit hooks are synchronous listeners in `AppServiceProvider`; do not assume all events are after-commit.
-- `ProjectExtensionServiceProvider` merges `config/project.php` under the `project` config key, loads `routes/project.php`, registers `database/project-migrations`, and exposes the configured theme directory under the `theme::` Blade namespace. `project.theme` selects the directory and defaults to `default`. Theme files are trusted deployed Blade code; this is not a user-authored template facility.
-- `database/project-seeders` is not auto-run. Projects must invoke or register their seeders explicitly.
+## Editable project paths
 
-Do not override a core class by shadowing its namespace or copying core views into project paths. Such overrides are not supported.
+| Project path | Supported use |
+| --- | --- |
+| `app/Project` | Project-owned PHP source; not auto-discovered by the provider |
+| `config/project.php` | Project configuration merged under the `project` key |
+| `routes/project.php` | Project routes loaded by the provider |
+| `database/project-migrations` | Project migrations registered with Laravel's migrator |
+| `database/project-seeders` | Project-owned seeder files; not auto-run by the provider |
+| `resources/themes/<theme>` | Trusted project Blade views exposed as `theme::` |
+| `tests/Project` | Project regression tests |
 
-## Protected manifest
+`ProjectExtensionServiceProvider` is registered in protected `bootstrap/providers.php`. At boot, it loads only the four extension points described above: config, routes, migrations, and the configured theme directory. `project.theme` defaults to `default` and is limited to letters, numbers, `_`, and `-`. A minimal working project setup is in [PROJECT_SETUP.md](PROJECT_SETUP.md).
 
-`core-manifest.json` contains `core_version`, `release_commit`, protected relative paths and SHA-256 checksums. It excludes itself and generated/local paths. `cms:core:verify` is read-only and reports modified, missing and unexpected files under protected paths. It exits non-zero on drift. It never writes, overwrites or deletes files.
+## Verify against the trusted release manifest
 
-`cms:core:manifest` is restricted to `local` and `testing`. Generate it only after producing a clean release snapshot. In a derived site, keep the upstream manifest unchanged and use project-owned paths for customizations.
+Run from the project root:
 
-## Upgrade workflow
+```bash
+php artisan cms:core:verify
+```
 
-1. Record the current Universal CMS commit/tag and verify its manifest. Back up database and media; verify backup checksums and rehearse restoration in isolated staging.
-2. Build an isolated staging install from the approved upstream tag. Preserve the project's configuration, extension code and data separately.
-3. Fetch the approved upstream release/tag; inspect the release diff and resolve conflicts manually. Never auto-overwrite project changes.
-4. Compare the current manifest and project diff. Move industry code to project extension paths; submit core fixes upstream.
-5. Apply reviewed migrations to staging, run the full suite and project tests, verify the new manifest, and check public/admin workflows.
-6. Deploy only after owner approval. Retain the old release and tested backup. Roll back code to the previous tag and restore data only using the rehearsed plan; do not assume down migrations are safe.
+This command reads `core-manifest.json` and reports modified, missing, unexpected protected files, or manifest errors. It does not change files. A non-zero result blocks release packaging or deployment until the cause is resolved. Project-owned additions and `config/project.php` / `routes/project.php` are outside the protected checksum inventory.
 
-## Release check
+Treat a manifest as trusted only when it comes from the approved upstream release source/commit. For an upgrade, verify against that approved release manifest. Never regenerate a derived project's manifest to bless local core changes. `php artisan cms:core:manifest` is a maintainer operation for local/testing work or an approved clean release snapshot; it is not an upgrade or repair command for derived sites. Do not change the release manifest as part of project customization.
 
-Run `php artisan cms:core:verify` from the exact release snapshot before packaging. A non-zero exit blocks the release check.
+## Customization boundary
+
+Supported project customization is limited to the documented paths and provider behavior above. The project provider does not offer arbitrary provider discovery, module/plugin loading, a core class replacement registry, automatic project seeder execution, or a supported way to override core route/controller behavior. A theme directory provides named `theme::...` views; it does not replace `resources/views/cms` or promise Laravel view-shadow overrides. Do not copy a core class into a project namespace and assume the CMS will use it.
+
+Project PHP, routes, migration code, and Blade templates are trusted deployed code reviewed by the project team. Admin-entered PHP, Blade, JavaScript, or SQL is not a supported extension mechanism. Keep authorization server-side and use existing CMS workflows and services where they meet the project need.
+
+For upstream installation and upgrade procedure, see [CORE_UPGRADE.md](CORE_UPGRADE.md). For deployment gates, see [DEPLOYMENT.md](DEPLOYMENT.md).

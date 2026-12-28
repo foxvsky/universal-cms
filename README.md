@@ -1,49 +1,38 @@
-# Universal CMS Framework — Security hardening V0.4-dev
-Mã nguồn Laravel 12 / Filament 4 / PHP 8.3 / MySQL 8 theo Master Specification V1.0. Đây là **starter vertical slice chưa verify runtime**, không phải release V1.0 ổn định. Các tài liệu gốc nằm trong docs/ và prompts/.
+# Universal CMS 0.5-RC1
 
-## Nâng cấp từ V0.2
+Universal CMS is a single-site CMS built on Laravel 12, Filament 4, PHP 8.3+, and MySQL 8. The source tag `v0.5-RC1` is a **release candidate**. The RC has passed the recorded install and acceptance checks, but those checks do not establish production readiness. Production deployment remains gated on the host, security, backup/restore, monitoring, and operational reviews in [Deployment](docs/DEPLOYMENT.md).
 
-Đọc [UPGRADE_V0.3.md](docs/UPGRADE_V0.3.md) trước khi migrate. Product/Post/Page/Custom Entry có bảng detail riêng; contents giữ ID dùng chung. Legacy columns giữ nguyên nhưng không còn là dữ liệu draft chính. Không downgrade code đơn thuần; backup và staging bắt buộc. Xem [IMPLEMENTATION_STATUS_V0.3.md](docs/IMPLEMENTATION_STATUS_V0.3.md).
+## Verified RC environment
 
-## Chạy local macOS (fresh install)
-Yêu cầu PHP 8.3+, Composer 2, Node/npm, MySQL 8, extensions pdo_mysql, gd (JPEG/PNG/WebP), intl, mbstring, DOM, fileinfo, openssl, zip; SQLite extension cho test. Composer/npm cần mạng tải package. Không có vendor/node_modules/lockfile trong ZIP.
+The exact release ZIP was installed in an isolated PHP 8.3.37 container with MySQL 8 and private temporary storage. Dependencies installed from `composer.lock`; migrations, interactive `cms:install`, `cms:core:verify`, and the Vite production build passed. The release suite passed 240 tests / 1,310 assertions on a clean pre-migrated MySQL schema. A separate isolated-MySQL URL release test passed 1 test / 40 assertions. Total: 241 tests / 1,350 assertions. Optional PHP startup warnings for missing `trader` and `mcrypt` extensions were present. A host PHP 8.4 SQLite full-suite run had 23 image-validation failures and is not counted as a pass. See the dated evidence and limits in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Fresh installation
+
+For a project site, use the complete [Project setup guide](docs/PROJECT_SETUP.md). In brief, clone an approved tag, configure an isolated database and `.env`, then from the project root:
+
 ```bash
-cd Universal-CMS-Secure
-./scripts/install.sh   # lần đầu tạo .env.example -> .env rồi dừng
-# sửa .env: DB_DATABASE, DB_USERNAME, DB_PASSWORD, APP_URL
-./scripts/install.sh
-# xác nhận database dev riêng biệt trước khi chạy
+composer install --no-interaction --prefer-dist
+npm ci
+php artisan key:generate # only for a fresh install with an empty APP_KEY
 php artisan migrate
 php artisan cms:install
-./scripts/start.sh
+npm run build
+php artisan queue:work --tries=3 --timeout=60
+# In a separate process:
+php artisan schedule:work
 ```
-Nếu chạy PHP built-in server, đặt APP_URL=http://127.0.0.1:8000 trước khi mở http://127.0.0.1:8000/admin với tài khoản vừa tạo qua CLI. Không có tài khoản mật khẩu mặc định. Terminal thứ hai: `php artisan queue:work --tries=3 --timeout=60`. `php artisan cms:media:regenerate --preset=product-card` để tạo lại. `npm run dev` optional, hoặc build đã có qua install.
 
-### Docker LAMP (primary)
+Before running migrations, verify that `.env` targets the intended empty project database. `cms:install` is an interactive, one-time initial administrator setup and refuses to run when a user already exists. Configure Apache to serve the project's `public/` directory. Set `APP_KEY` once for a new install and preserve it for the life of the site. These commands do not create or configure the Apache vhost, MySQL account, scheduler service, or production infrastructure.
 
-Use existing `lamp-php83` stack and `http://universal-cms.local/admin`. Read [ENVIRONMENT.md](docs/ENVIRONMENT.md) before modifying shared Apache / container config. The bundled standalone compose is an isolated fallback on port 8080, not a replacement for the shared stack.
+## Project and core guides
 
-## Original V0.1 vertical slice (historical baseline)
-- Admin: roles cố định super_admin/admin/editor/seo; quản lý user (superadmin được bảo vệ), Settings, Product/Post/Page, Terms, Media & presets, Menu, Widget, Slider.
-- Product/Post/Page có draft, revisions, publish/unpublish tách read projection; layout full/boxed/left/right/both/blank; feature image & gallery media ID; SEO title/description/OG, noindex, basic JSON-LD; hero desktop/mobile và nội dung liên quan thủ công.
-- URL custom path, pattern {slug}, reserved route, canonical registry + alias redirect một bước. Thay pattern chỉ áp dụng khi publish lại từng nội dung; chưa hỗ trợ bulk dry-run.
-- Local media lưu private filesystem, proxy public delivery; S3 optional via env and CloudFront base URL in Settings. **Mọi media trong starter là tài nguyên công khai**, không upload dữ liệu riêng tư. Local file path không được trực tiếp expose. Thumbnail JPEG/PNG/WebP input -> WebP (cover/contain) qua queue. Chưa hỗ trợ private media ACL, signed URLs, replace/migration, CDN invalidation.
-- RichEditor basic HTML sanitized, shortcode dạng đoạn riêng: [products limit="8"], [latest_posts limit="4"], [image id="1" preset="product-card"], [slider name="homepage-slider"], [menu name="primary"], [site_setting key="site.hotline"]. Chưa có editor shortcode picker, inline media node hoặc drag-drop Page Builder.
-- Menu flat, widget area left/right/footer, Slider manual desktop/mobile image, autoplay/delay/loop/navigation; Swiper + responsive theme; component/query shared. Search basic title, sitemap và robots.
-- Thiết kế full spec bao gồm custom fields, custom content types, localization, advanced taxonomy, backup, privacy, integration, etc.; chưa triển khai các phần này trong starter.
+- [Project setup](docs/PROJECT_SETUP.md) — Solar Website example and supported project extension paths.
+- [Core ownership](docs/CORE_OWNERSHIP.md) — exact protected manifest paths and customization boundaries.
+- [Core upgrade](docs/CORE_UPGRADE.md) — staging-first upstream upgrades, verification, and rollback.
+- [Deployment](docs/DEPLOYMENT.md) — environment and deployment gates.
 
-## Cấu hình CDN AWS
-1. Set CMS_MEDIA_DISK=s3, AWS_DEFAULT_REGION, AWS_BUCKET và IAM credentials via env/role. Không lưu credentials trong source.
-2. Tạo bucket private và CloudFront OAC/distribution ngoài CMS, chỉ cấp quyền đọc prefix media cho distribution. CMS upload private; CloudFront là delivery công khai.
-3. Trong Admin → Cấu hình hệ thống → CloudFront CDN URL, nhập https://cdn.example.com (không có trailing object prefix trùng). CDNs chỉ dùng cho record disk=s3; file local vẫn served via media route.
-4. Kiểm tra upload, object permissions, variant and CDN response trên staging. Không tự giả định AWS access policy hoặc invalidation đã cấu hình.
-5. Đổi disk không di chuyển ảnh cũ; media lưu disk cố định. CDN chỉ thay base URL. Tắt nếu staging chưa verify.
+Solar Website in the setup guide is a project example. It is separate from the Solar Sales demo fixture and does not require installing that fixture.
 
-## Test
-Test config SQLite in-memory cố định, cần pdo_sqlite; không dùng DB thật. `php artisan test`, `vendor/bin/pint --test`, `vendor/bin/phpstan analyse app --level=5`, `npm run build`. MySQL concurrency, Filament, cloud/browser, benchmark phải kiểm chứng riêng. Xem docs/IMPLEMENTATION_STATUS.md và docs/PROGRESS.md.
+## RC status
 
-# V0.2-dev expansion
-This archive supersedes the V0.1 starter for further local development. Additive migrations, no data wipe. Read docs/UPGRADE_V0.2.md (new features and CLI) and docs/IMPLEMENTATION_STATUS_V0.2.md (verified scope and residual backlog). No V1.0 release claim. Start the scheduler as well as queue worker.
-
-## V0.4-dev security hardening
-See docs/SECURITY_ARCHITECTURE.md, docs/SECURITY_CHECKLIST.md, docs/SECURITY_TEST_PLAN.md and docs/IMPLEMENTATION_STATUS_V0.4.md. Runtime and deployment gates are pending.
+`v0.5-RC1` is verified against the evidence above for its isolated release acceptance profile. It is not a stable production-readiness declaration. Review the unresolved items and environment-specific gates before deployment; do not infer browser, cloud, production security, backup restoration, or operational acceptance from the test totals.
