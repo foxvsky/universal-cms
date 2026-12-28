@@ -1,12 +1,14 @@
 # Progress
 
-## 2026-12-28 — RC2 isolated MySQL acceptance run (VERIFIED; package pending)
+## 2026-12-28 — RC2 isolated MySQL and package acceptance (VERIFIED)
 
 On the disposable private Docker network `ucms-rc2-private`, PHP 8.3.37 and MySQL 8.4.13 ran the full current regression suite against `ucms_rc2_full`: **250 passed, 2 skipped, 1,517 assertions** (`vendor/bin/pest --configuration=/tmp/rc2-phpunit-mysql.xml --compact`, 179.61s). The MySQL-only URL migration regression now creates its own transaction-scoped actor and published fixtures; it no longer depends on Solar QA data. The trusted-host test used `APP_URL=http://universal-cms.local` in the isolated test config.
 
-Fresh install acceptance on the isolated `ucms_rc2_fresh` schema applied all 28 migrations and ran `cms:install`; read-only counts confirmed one administrator, 25 settings and one primary menu. Upgrade rehearsal applied RC1 migrations and synthetic published homepage assignments in both locales, then RC2 migrations including `reconcile_homepage_url_registry`. Verified the assigned Vietnamese homepage at `/` and English homepage at `/en`, with each old slug redirecting directly to its locale root. HTTP smoke returned 200 and rendered the assigned content at both root paths. These are isolated synthetic fixtures; Solar and shared databases were not used.
+Fresh install acceptance from the exact ZIP on isolated `ucms_rc2_zipfresh` applied all 28 migrations, ran `cms:install`, and passed `cms:core:verify`; read-only counts confirmed one administrator, 25 settings, one primary menu and 28 migrations. Exact-ZIP upgrade rehearsal on isolated `ucms_rc2_zipupgrade` applied RC1 migrations and synthetic published homepage assignments in both locales, then applied the ZIP's RC2 migration. Verified the assigned Vietnamese homepage at `/` and English homepage at `/en`, with each old slug redirecting directly to its locale root. HTTP smoke returned 200 and rendered the assigned content at both root paths. These are isolated synthetic fixtures; Solar and shared databases were not used.
 
-Remaining release gate: create the RC2 source commit, generate and verify its manifest, package the exact candidate ZIP, then run clean-install and manifest checks against that exact ZIP and record SHA-256. Existing tags remain unchanged.
+The candidate manifest identifies source commit `d34176a9f54f17136631298e2a7468e22b49e857`, includes 263 file checksums including `public/favicon.svg`, and passes `cms:core:verify`. The final ZIP is generated from the clean candidate tree and excludes `.env`, dependencies and build output. Its exact SHA-256 is reported with the release artifact. Existing tags remain unchanged.
+
+All RC2 source, manifest, isolated MySQL, upgrade, full regression and exact-ZIP install gates passed. No production deployment or Solar upgrade was performed.
 
 ## 2026-12-28 — Homepage canonical registry correction (VERIFIED on PHP 8.3 / SQLite; MySQL acceptance BLOCKED)
 
