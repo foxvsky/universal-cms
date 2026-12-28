@@ -1,10 +1,10 @@
-# Universal CMS 0.5-RC1
+# Universal CMS 0.5-RC2
 
-Universal CMS is a single-site CMS built on Laravel 12, Filament 4, PHP 8.3+, and MySQL 8. The source tag `v0.5-RC1` is a **release candidate**. The RC has passed the recorded install and acceptance checks, but those checks do not establish production readiness. Production deployment remains gated on the host, security, backup/restore, monitoring, and operational reviews in [Deployment](docs/DEPLOYMENT.md).
+Universal CMS is a single-site CMS built on Laravel 12, Filament 4, PHP 8.3+, and MySQL 8. `0.5-RC2` is a **release candidate** prepared from source commit `d34176a9f54f17136631298e2a7468e22b49e857`; existing release tags remain unchanged. RC2 adds native trusted theme resolution, CMS-managed branding, and locale-root homepage canonical ownership. These acceptance checks do not establish production readiness. Production deployment remains gated on the host, security, backup/restore, monitoring, and operational reviews in [Deployment](docs/DEPLOYMENT.md).
 
 ## Verified RC environment
 
-The exact release ZIP was installed in an isolated PHP 8.3.37 container with MySQL 8 and private temporary storage. Dependencies installed from `composer.lock`; migrations, interactive `cms:install`, `cms:core:verify`, and the Vite production build passed. The release suite passed 240 tests / 1,310 assertions on a clean pre-migrated MySQL schema. A separate isolated-MySQL URL release test passed 1 test / 40 assertions. Total: 241 tests / 1,350 assertions. Optional PHP startup warnings for missing `trader` and `mcrypt` extensions were present. A host PHP 8.4 SQLite full-suite run had 23 image-validation failures and is not counted as a pass. See the dated evidence and limits in [docs/PROGRESS.md](docs/PROGRESS.md).
+The RC2 full regression suite passed on PHP 8.3.37 with isolated MySQL 8.4.13: 250 passed, 2 skipped, 1,517 assertions. A clean install applied 28 migrations and initialized one administrator, 25 settings and one primary menu. An RC1-to-RC2 migration rehearsal retained both locale homepage assignments and verified `/` and `/en` as canonical roots, with old slugs redirected to those roots. Exact ZIP install and checksum evidence is recorded after package verification in [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Fresh installation
 
