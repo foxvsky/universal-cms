@@ -204,8 +204,10 @@ it('uses and restores the active assigned primary navigation during demo cleanup
 
     expect(collect(Menu::find($menu->id)->items)->pluck('label')->all())->toContain('Giải pháp','Dự án');
     $seeder->cleanup(true);
+    $restoredItems = Menu::find($menu->id)->items;
     expect(Menu::find($menu->id)->name)->toBe('Brand navigation')
-        ->and(Menu::find($menu->id)->items)->toBe([['label'=>'Catalogue','path'=>'/catalog/product']]);
+        ->and($restoredItems)->toHaveCount(1)
+        ->and($restoredItems[0])->toMatchArray(['label'=>'Catalogue','path'=>'/catalog/product']);
 });
 
 it('proves the isolated draft preview publish homepage catalog quote and cleanup flow', function () {

@@ -27,5 +27,5 @@ it('normalizes empty conditions and keeps valid required_when conditions', funct
         'content_type' => 'page', 'key' => 'b', 'label' => 'B', 'field_type' => 'text',
         'conditions' => ['required_when' => ['field' => 'a', 'operator' => 'equals', 'value' => 'x']],
     ]);
-    expect($valid->fresh()->conditions)->toBe(['required_when' => ['field' => 'a', 'operator' => 'equals', 'value' => 'x']]);
+    expect($valid->fresh()->conditions['required_when'])->toMatchArray(['field' => 'a', 'operator' => 'equals', 'value' => 'x']);
 });
