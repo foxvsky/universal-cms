@@ -1,7 +1,7 @@
 {
     "schema_version": 1,
     "core_version": "0.5-RC1",
-    "release_commit": "d846fda",
+    "release_commit": "d846fda34d6fd574aa6158c143fb8da941a8033a",
     "protected_paths": [
         "app/Cms",
         "app/Filament",
