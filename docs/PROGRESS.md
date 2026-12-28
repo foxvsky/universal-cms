@@ -520,7 +520,17 @@ The code and non-authenticated QA website gates pass. The end-to-end gate remain
 
 Added `ProjectExtensionServiceProvider`, registered through `bootstrap/providers.php`. It merges `config/project.php` under `project`, loads `routes/project.php` and `database/project-migrations`, and registers the configured `resources/themes/<theme>` directory as `theme::`. Updated `CORE_OWNERSHIP.md` with the supported contract and trust boundary. `CoreManifest` defaults now protect `app/Providers` and `bootstrap/providers.php`; the release `core-manifest.json` was intentionally not regenerated while core changes remain in progress.
 
-Verification: `php artisan test tests/Feature/ProjectExtensionProviderTest.php tests/Feature/CoreManifestTest.php` — PASS, 9 tests / 45 assertions, host PHP with SQLite `:memory:`. A fixture project route at `/api/project-extension-demo` rendered its fixture theme view; project config and migration path were also asserted. The test confirms `AppServiceProvider.php`, `bootstrap/providers.php` and `bootstrap/app.php` hashes remain unchanged during project loading. Release manifest checksum coverage for the new provider/bootstrap changes remains pending finalization.
+Verification: `php artisan test tests/Feature/ProjectExtensionProviderTest.php tests/Feature/CoreManifestTest.php` — PASS, 9 tests / 45 assertions, host PHP with SQLite `:memory:`. A fixture project route at `/api/project-extension-demo` rendered its fixture theme view; project config and migration path were also asserted. The test confirms `AppServiceProvider.php`, `bootstrap/providers.php` and `bootstrap/app.php` hashes remain unchanged during project loading. Final release checksum coverage is recorded below.
+
+## 2026-12-28 — Universal CMS 0.5-RC1 source and release (VERIFIED)
+
+Approved source commit: `fab3943ec8fd63ac0ce779d9f1efaab509049a0d`. The fresh `core-manifest.json` was generated from the canonical current protected paths, records that full source commit, contains 257 checksums, and passes `php artisan cms:core:verify`. Protected inventory includes `app/Providers`, `bootstrap/providers.php`, `routes/web.php`, `routes/console.php`, `config/cms.php`, and `bootstrap/app.php`; project route/config files remain outside checksums.
+
+Release cleanup excluded tracked `.agents/skills`, `.codex` tooling, Solar screenshots, and Solar restore media from the source commit/ZIP. Their working files remain on disk. No `.env`, database dump, backup, `vendor`, `node_modules`, `public/build`, or generated PHP cache is in the ZIP.
+
+Install acceptance used the exact ZIP in a separate PHP 8.3.37 container `/tmp` tree, with isolated MySQL 8 schemas and private temp storage. `composer install` from `composer.lock`, all migrations, `cms:install`, `cms:core:verify`, and Vite production build passed. The release suite ran 240 tests / 1,310 assertions on the clean pre-migrated MySQL schema; the baseline-dependent `UrlEngineMysqlReleaseTest` ran separately against a fixture seeded only in another isolated schema and passed 1 test / 40 assertions. Suite bootstrap skipped `RefreshDatabase`'s destructive first-run migration because the schema was already migrated. Total: 241 tests / 1,350 assertions passed. Existing container startup warnings for optional `trader.so` and `mcrypt.so` remained; they did not fail install or tests.
+
+Environment note: the host PHP 8.4 SQLite full-suite attempt earlier in this release run reported 214 passed / 4 skipped / 23 image-validation failures. A subsequent individual Solar test passed, and the final intended PHP 8.3/MySQL exact-ZIP run passed the suite. Host PHP 8.4 full-suite status remains PARTIAL; no claim is made that this host run passed.
 
 
 
